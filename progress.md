@@ -57,3 +57,9 @@ Append-only session log. Every agent session appends exactly one block at the en
 - Verification: passed
 - Decisions and surprises: `tests/acceptance/cli/test_cli_invalid_files.py` (REQ-CLI-008/009) still fails 11 tests; that is F007, not F006.
 - Next session should know: F007 must validate account and rule file contents (unknown keys, currency, equity, time zone, closed period) in `infra/toml_files.py`; unknown time zone currently raises ZoneInfoNotFoundError from the domain.
+
+## 2026-12-01 16:13 | coding | F007 | session d20c7ffa-e1b5-4b69-b992-325c4f83ab43
+- Did: rewrote validation in `infra/toml_files.py`: exact keys for the account file, the three rule tables, `limits` and `trading_window`; currency USD, id non-empty, equity >= 0, start of day equity > 0, loss >= 0, percentages and pip values > 0, weekly time regex with lowercase weekday, closed_from != closed_until, time zone checked with `ZoneInfo`. All failures raise `InvalidInput` prefixed with the file path. Feature tests in `tests/features/test_F007_file_validation.py`.
+- Verification: passed
+- Decisions and surprises: none; the CLI needed no change (the default missing config case already exits 2).
+- Next session should know: all seven features of change 0001 are done; next step is review and closing the change.
