@@ -82,11 +82,11 @@
         "tests/acceptance/rules/test_rules_limits.py::test_different_instrument_list"
       ],
       "evals": [],
-      "status": "todo",
+      "status": "done",
       "blocked_by": null,
-      "passes": false,
-      "verified_at": null,
-      "verified_commit": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:09:35+00:00",
+      "verified_commit": "373c8e2e307707dacd85c19d0e544bf4be747f1c",
       "added": "2026-12-01"
     },
     {

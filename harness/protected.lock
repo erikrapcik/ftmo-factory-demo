@@ -175,6 +175,10 @@
     "tests/features/test_F001_domain.py": {
       "sha256": "39fca69dc91aae54c1042a9c5175c2309d937a2ff93b228932f5bf96347f2115",
       "feature": "F001"
+    },
+    "tests/features/test_F002_limits.py": {
+      "sha256": "6f9e5dcfe140778065f688dd0ce0ddd7f82886b97aa2922f5c2b37e677aa6826",
+      "feature": "F002"
     }
   },
   "template": "v2.1.0"
