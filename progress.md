@@ -51,3 +51,9 @@ Append-only session log. Every agent session appends exactly one block at the en
 - Verification: passed
 - Decisions and surprises: none. Early in this session I overwrote `progress.md` by mistake and restored the earlier blocks from `git show HEAD:progress.md`; `git diff` should show only the appended block.
 - Next session should know: F006 and F007 still depend only on F004; error output stays plain text on stderr even with `--json`.
+
+## 2026-12-01 16:13 | coding | F006 | session b5e658fc-29f0-48b4-9923-ffe0355eecde
+- Did: moved validation of `--lots`, `--stop-loss-pips` and `--at` into argparse `type` callables in `app/cli.py` (finite decimal, lots > 0, stop loss >= 0, ISO 8601 with UTC offset), so every invalid option goes through argparse's `error:` path and `main` returns 2. Removed the unused `_decimal`. Feature tests in `tests/features/test_F006_invalid_input.py`.
+- Verification: passed
+- Decisions and surprises: `tests/acceptance/cli/test_cli_invalid_files.py` (REQ-CLI-008/009) still fails 11 tests; that is F007, not F006.
+- Next session should know: F007 must validate account and rule file contents (unknown keys, currency, equity, time zone, closed period) in `infra/toml_files.py`; unknown time zone currently raises ZoneInfoNotFoundError from the domain.
