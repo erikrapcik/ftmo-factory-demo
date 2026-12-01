@@ -175,9 +175,13 @@ Each question has a proposed answer. The owner can accept it, change it or rejec
 **Blocking gate 1**
 
 - **Q1. Where does the CLI find the rule configuration?** The brief's CLI examples have no configuration option. Proposal: an optional `--config PATH`; without it, `config/orderguard.toml` relative to the current working directory. A missing or invalid configuration file is invalid input (exit 2). (The package itself may contain only code and JSON schemas, so the defaults cannot ship inside it.)
+  - Owner decision (2026-12-01): accepted as proposed.
 - **Q2. Where do the synthetic account files live?** The brief shows `fixtures/accounts/demo-01.toml` at the repository root; the planner may not create a root `fixtures/` folder, and acceptance test data belongs to the owner-approved, frozen test paths. Proposal: `tests/acceptance/cli/fixtures/accounts/demo-01.toml` (and variants for the other realized losses); tests that need other values write a temporary file.
+  - Owner decision (2026-12-01): accepted as proposed.
 - **Q6. Version.** `--version` prints `[project] version` from `pyproject.toml`, currently `0.0.0`, and the console script is not declared yet. Proposal: the owner sets the version to `0.1.0` and adds `[project.scripts] orderguard = "orderguard.app.cli:main"` before gate 2 (both owner-only edits); the acceptance test checks that the printed version equals the installed package metadata, not a literal.
+  - Owner decision (2026-12-01): accepted as proposed.
 - **Q7. Library function signature.** The brief says the function "takes an account, an order and a time". The limits come from configuration, so the function needs them too. Proposal: `orderguard.domain.check(account, order, at, rules) -> Decision`, where `rules` is the loaded rule configuration, plus `orderguard.usecases.check_order(...)` that loads configuration and account through ports. Alternative: the library function loads the default configuration file itself (then it is not pure).
+  - Owner decision (2026-12-01): accepted as proposed.
 
 **Needed before the detail session**
 
@@ -187,10 +191,18 @@ Each question has a proposed answer. The owner can accept it, change it or rejec
   - `OUTSIDE_TRADING_WINDOW`: `trading window is closed from Friday 21:00 to Sunday 23:00 UTC`
   - `DAILY_LOSS_LIMIT_REACHED`: `realized loss today 5000.00 USD reached daily limit 5000.00 USD`
   - `RISK_PER_TRADE_EXCEEDED`: `risk 1500.00 USD exceeds limit 1000.00 USD` (from the brief)
+  - Owner decision (2026-12-01): accepted as proposed.
 - **Q4. Text output layout with several reasons.** The brief shows one reason: two spaces, the code, two spaces, the message. Proposal: the same for every line, no column alignment between codes of different length.
+  - Owner decision (2026-12-01): accepted as proposed.
 - **Q5. Input validation.** Proposal, all as invalid input (exit 2): lots zero or negative; negative stop loss pips (zero stays `STOP_LOSS_REQUIRED`, as in the brief); side other than `buy` or `sell`; a number that is not a decimal; an account with currency other than USD, negative equity, start-of-day equity zero or negative, or negative realized loss; an account file missing a field. Lots and pips may be any positive decimal (no minimum lot step); fractional pips are allowed.
+  - Owner decision (2026-12-01): accepted as proposed.
 - **Q8. Time format of `--at`.** Proposal: ISO 8601 with an explicit offset (`Z` or `+01:00`); a time without an offset is invalid input. The time is converted to the configured time zone before the window rule is applied.
+  - Owner decision (2026-12-01): accepted as proposed.
 - **Q9. Instrument names.** Proposal: exact, case-sensitive match; `eurusd` is `INSTRUMENT_NOT_ALLOWED`.
+  - Owner decision (2026-12-01): accepted as proposed.
 - **Q10. Rounding.** Proposal: comparisons use exact decimal values (no rounding); only displayed amounts are rounded to two decimals, half up. Example: equity 12,345.67 gives a risk limit of 123.4567 USD, so a risk of 123.46 is rejected, and the message shows `limit 123.46 USD`. The owner may prefer rounding the limit to cents before comparing; then a risk of 123.46 would be accepted.
+  - Owner decision (2026-12-01): accepted as proposed. Reason: for the risk limit it is safer to reject a boundary case than to let it pass through rounding.
 - **Q11. ACCEPT in JSON.** Proposal: `{"decision": "ACCEPT", "reasons": []}`.
+  - Owner decision (2026-12-01): accepted as proposed.
 - **Q12. Configurable trading window.** Proposal: exactly one weekly closed period, given as a start weekday and time and an end weekday and time in the configured IANA time zone (default `UTC`). The period may wrap over the end of the week (as Friday to Sunday does). Holidays and several periods are out of scope.
+  - Owner decision (2026-12-01): accepted as proposed.

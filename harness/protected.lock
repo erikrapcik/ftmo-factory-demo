@@ -36,8 +36,8 @@
     "LICENSE": "b3671c629df4045cf7671ab16ba930810de85af1248df2611fb62e4a2360fbb0",
     "README.md": "8e93a874bdd86bbb4e131d0dd4824ead14163caa16fc7dcf61724d66cfd388c3",
     "changes/0001-orderguard-v1/brief.md": "4a598dcf368c58b9e5925f45e23a5930d380b0aa37ff287166563d0d0f3970d4",
-    "changes/0001-orderguard-v1/design.md": "d1d4ab720979e81c92b6652efc6b3c4d5ef82c9057a06c566745592f82c48f7a",
-    "changes/0001-orderguard-v1/proposal.md": "2a92f5dc49a29412a4ce40eb8c6520104654233f5d32aec829f1e66413565563",
+    "changes/0001-orderguard-v1/design.md": "c54a404b876c9a044cf6132cfbfe0a3b6b48b349868bcaec93010a354a4a6ce2",
+    "changes/0001-orderguard-v1/proposal.md": "b709a11265a4e6af767708fdcf10f167aa6cb2110130bab60878f6a4913458e7",
     "changes/0001-orderguard-v1/review.md": "957daf2af2d72157b8f04ed411b472480229c53a25802d4d0a608be01e27a0fa",
     "changes/README.md": "9abec2a8714ba0edadd65d3fb6073e826d637e877012aaba957e7e95fd7b4dda",
     "changes/_templates/design.md": "165e867e129b4e92982fa464eaf81c7cefb1392c7e862de23e91771e93dec18f",
@@ -53,6 +53,7 @@
     "docs/adr/0006-enforcement-over-instruction.md": "218dc3a8e120027ca8b20ccefa006a434c077262a5d49f00a90ee3677063486b",
     "docs/adr/0007-roles-via-harness-role.md": "b11483c6b273fbfe3fd816af0ebd28963e8ba8c8c1613763a865b8e24cc276a5",
     "docs/adr/0008-evaluation-of-llm-behavior.md": "cd4e99c0e7b20471d3a0d61c3f61bd332b0f96f5cceb5002957e21af29705fab",
+    "docs/adr/0009-orderguard-architecture.md": "530e2b7b3e093d3c61dff2f0b528b00958f6c55ea741c62e04698cca7bbffa99",
     "docs/adr/README.md": "ea08f4ac41f16e72b7dbf78d9595da2e52ca99c5fb7183b667d61b1b54514416",
     "docs/adr/template.md": "7b4e4711ac37fe5f1b3ce58cf542b98971c5951fbb30d47b9f0d1ef1459287ad",
     "docs/developer-guide.md": "7b113dcc13d00a345a2c1d119cf15327f5ddf42077b6e31c5945fa6e48151ceb",
@@ -112,7 +113,7 @@
     "harness/verify_feature.py": "ce7a125262ed8aabd891d18570b86925ad5dd08fcf071709268d793aacf70dd5",
     "harness/waiting.py": "4fca9f7b46418991bb1fe85aef829da40b3c38ef9cfb99799e74f7a7b950c4f4",
     "init.sh": "70559a2fd997ec5bf2cacf49b884a36901def17eac141f9b10dd9ad39b52a7ae",
-    "pyproject.toml": "69f15dec5a3d0b066e84d5c4c9609f090478814353038562b27296a5e870149e",
+    "pyproject.toml": "767a95e25f940ed84c4bba3f2111338b7a8777869387fcab7ff083795d523354",
     "specs/README.md": "3890b37cf222cc9c48c92b5a453492aa9fd92818394d7c26c22703f909c3b32c",
     "specs/_conventions.md": "1be4aecdfab371dd9465376bf9202d47c38cde7ace969e803ac64329e75c03e2",
     "specs/_retired.md": "7160cad46347c14d51d5399a666e9aa2b1969d3750895eac42e3127887ec4128",
@@ -156,7 +157,7 @@
     "tests/harness/test_trace_context.py": "21dbcdb373dd92c311cfd597ca36c3896f5da8efac1952b8ee0453cf071e4139",
     "tests/harness/test_verify.py": "a5f0f7900fa3fbb30587fe107903e23a36040c1290987b8eada80783bd7f6f3f",
     "tests/harness/test_verify_gates.py": "f96c4fcc42e20adf1793489470138690b888f48262bc9985eff023f83a496cea",
-    "uv.lock": "7c1afd1ee54950a245e47f684d0a2a54e80f0ec668306760df026c51878ea3bf"
+    "uv.lock": "60ee618d255cbfec895fccb27171f9b1f8517f895834a566278fd70e23f17c07"
   },
   "frozen": {},
   "template": "v2.1.0"
