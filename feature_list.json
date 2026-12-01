@@ -290,11 +290,11 @@
         "tests/acceptance/cli/test_cli_invalid_files.py::test_empty_closed_period"
       ],
       "evals": [],
-      "status": "todo",
+      "status": "done",
       "blocked_by": null,
-      "passes": false,
-      "verified_at": null,
-      "verified_commit": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:16:59+00:00",
+      "verified_commit": "ff26e196a0fee09967b53e671e3e046c8cc1835e",
       "added": "2026-12-01"
     }
   ]

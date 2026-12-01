@@ -195,6 +195,10 @@
     "tests/features/test_F006_invalid_input.py": {
       "sha256": "daf2b0fd0cefd39e3bdf856237f8560632f9deea360398da1db5db6b6a817ee7",
       "feature": "F006"
+    },
+    "tests/features/test_F007_file_validation.py": {
+      "sha256": "2c72229f6e69e082d6bb85a86535d1af43c0b504e9e3aaa6c5cf4aa31b220e0f",
+      "feature": "F007"
     }
   },
   "template": "v2.1.0"
