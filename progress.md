@@ -33,3 +33,9 @@ Append-only session log. Every agent session appends exactly one block at the en
 - Verification: passed
 - Decisions and surprises: the risk rule returns None itself when the stop loss is missing or zero or the instrument is not configured, so it does not depend on the earlier rules' results.
 - Next session should know: F003 must insert the trading window rule into `found` between `instrument_allowed` and `daily_loss_limit` to keep the REQ-RULES-007 order.
+
+## 2026-12-01 16:09 | coding | F003 | session 77d19207-98c3-4c60-92c4-e78df49d0304
+- Did: added `trading_window` to `domain/rules.py` (converts with `zoneinfo.ZoneInfo`, compares minutes in the week, handles wrap over the week end) and inserted it third in `found` in `domain/check.py`. Feature tests in `tests/features/test_F003_window.py`.
+- Verification: passed
+- Decisions and surprises: none; all five rules now report in the REQ-RULES-007 order.
+- Next session should know: the RULES area is complete; F005, F006 and F007 depend on F004 only.
