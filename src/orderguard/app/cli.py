@@ -18,6 +18,40 @@ from orderguard.usecases import check_order
 DEFAULT_CONFIG = Path("config") / "orderguard.toml"
 
 
+def _finite_decimal(text: str, option: str) -> Decimal:
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError(f"{option} must be a finite decimal number") from None
+    if not value.is_finite():
+        raise argparse.ArgumentTypeError(f"{option} must be a finite decimal number")
+    return value
+
+
+def _lots(text: str) -> Decimal:
+    value = _finite_decimal(text, "--lots")
+    if value <= 0:
+        raise argparse.ArgumentTypeError("--lots must be more than zero")
+    return value
+
+
+def _stop_loss(text: str) -> Decimal:
+    value = _finite_decimal(text, "--stop-loss-pips")
+    if value < 0:
+        raise argparse.ArgumentTypeError("--stop-loss-pips must not be less than zero")
+    return value
+
+
+def _at(text: str) -> datetime:
+    try:
+        value = datetime.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError("--at must be an ISO 8601 date and time") from None
+    if value.utcoffset() is None:
+        raise argparse.ArgumentTypeError("--at must include a UTC offset")
+    return value
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="orderguard")
     parser.add_argument("--version", action="store_true", help="print the version and exit")
@@ -26,9 +60,9 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument("--account", required=True, type=Path)
     check.add_argument("--instrument", required=True)
     check.add_argument("--side", required=True, choices=[side.value for side in Side])
-    check.add_argument("--lots", required=True)
-    check.add_argument("--stop-loss-pips")
-    check.add_argument("--at")
+    check.add_argument("--lots", required=True, type=_lots)
+    check.add_argument("--stop-loss-pips", type=_stop_loss)
+    check.add_argument("--at", type=_at)
     check.add_argument("--config", type=Path, default=None)
     check.add_argument("--json", action="store_true")
     return parser
@@ -49,22 +83,15 @@ def _format_json(decision: Decision) -> str:
     return json.dumps(payload) + "\n"
 
 
-def _decimal(text: str) -> Decimal:
-    try:
-        return Decimal(text)
-    except InvalidOperation as error:
-        raise InvalidInput(f"not a number: {text}") from error
-
-
 def _run_check(args: argparse.Namespace, clock: Clock) -> int:
     try:
         order = Order(
             instrument=args.instrument,
             side=Side(args.side),
-            lots=_decimal(args.lots),
-            stop_loss_pips=None if args.stop_loss_pips is None else _decimal(args.stop_loss_pips),
+            lots=args.lots,
+            stop_loss_pips=args.stop_loss_pips,
         )
-        at = None if args.at is None else datetime.fromisoformat(args.at)
+        at = args.at
         config = args.config if args.config is not None else DEFAULT_CONFIG
         decision = check_order(
             order, TomlAccountSource(args.account), TomlRuleSource(config), clock, at
