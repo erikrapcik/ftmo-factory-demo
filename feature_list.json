@@ -170,11 +170,11 @@
         "tests/acceptance/cli/test_cli_check.py::test_shipped_configuration_holds_the_defaults"
       ],
       "evals": [],
-      "status": "todo",
+      "status": "done",
       "blocked_by": null,
-      "passes": false,
-      "verified_at": null,
-      "verified_commit": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:11:43+00:00",
+      "verified_commit": "bc4042247316b2757893480b1f65f90f0be25425",
       "added": "2026-12-01"
     },
     {

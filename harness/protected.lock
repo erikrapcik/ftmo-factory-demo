@@ -183,6 +183,10 @@
     "tests/features/test_F003_window.py": {
       "sha256": "b41aee3760bc2c8a5cb2843174cee0f5bd4a57036279c7dbadf4b542080e5bea",
       "feature": "F003"
+    },
+    "tests/features/test_F004_use_case.py": {
+      "sha256": "8859b9a61cad155ddbddf5839a385d1928017c3819a5772d6a4969d7b003b5a9",
+      "feature": "F004"
     }
   },
   "template": "v2.1.0"
