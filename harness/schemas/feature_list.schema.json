@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-harness:schemas:feature_list",
+  "title": "feature_list.json",
+  "description": "Execution backlog. Cross-entry rules (unique IDs, existing dependencies, existing REQs) are checked by harness code, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "features"],
+  "properties": {
+    "schema_version": { "const": 2 },
+    "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
+  },
+  "$defs": {
+    "feature_id": { "type": "string", "pattern": "^F[0-9]{3,}$" },
+    "req_id": { "type": "string", "pattern": "^REQ-[A-Z]+-[0-9]{3}$" },
+    "change_id": { "type": "string", "pattern": "^[0-9]{4}-[a-z0-9]+(-[a-z0-9]+)*$" },
+    "question_id": { "type": "string", "pattern": "^Q-[0-9]{3,}$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "nonempty_string": { "type": "string", "minLength": 1 },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "title", "change", "kind", "priority", "depends_on", "reqs", "description",
+        "verification", "acceptance_tests", "evals", "status", "blocked_by", "passes",
+        "verified_at", "verified_commit", "added"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/feature_id" },
+        "title": { "$ref": "#/$defs/nonempty_string" },
+        "change": { "oneOf": [{ "$ref": "#/$defs/change_id" }, { "type": "null" }] },
+        "kind": { "enum": ["feature", "fix", "refactor", "harness"] },
+        "priority": { "type": "integer", "minimum": 0 },
+        "depends_on": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/feature_id" } },
+        "reqs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/req_id" } },
+        "description": { "$ref": "#/$defs/nonempty_string" },
+        "verification": { "type": "array", "items": { "$ref": "#/$defs/nonempty_string" } },
+        "acceptance_tests": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^tests/acceptance/[^:]+\\.py::[A-Za-z_][A-Za-z0-9_\\[\\]-]*$" }
+        },
+        "evals": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/nonempty_string" } },
+        "status": { "enum": ["idea", "todo", "blocked", "done", "dropped", "retired"] },
+        "blocked_by": { "oneOf": [{ "$ref": "#/$defs/question_id" }, { "type": "null" }] },
+        "passes": { "type": "boolean" },
+        "verified_at": { "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }] },
+        "verified_commit": { "oneOf": [{ "$ref": "#/$defs/commit" }, { "type": "null" }] },
+        "added": { "$ref": "#/$defs/date" }
+      },
+      "allOf": [
+        {
+          "description": "Only ideas may exist without a change.",
+          "if": { "properties": { "status": { "not": { "const": "idea" } } } },
+          "then": { "properties": { "change": { "$ref": "#/$defs/change_id" } } }
+        },
+        {
+          "description": "An idea retired by the change that implemented it keeps its ID (never reused) and names that change.",
+          "if": { "properties": { "status": { "const": "retired" } } },
+          "then": { "properties": { "change": { "$ref": "#/$defs/change_id" }, "passes": { "const": false } } }
+        },
+        {
+          "description": "Ideas are never buildable or passing.",
+          "if": { "properties": { "status": { "const": "idea" } } },
+          "then": { "properties": { "passes": { "const": false } } }
+        },
+        {
+          "description": "A blocked feature names the question that blocks it; others name none.",
+          "if": { "properties": { "status": { "const": "blocked" } } },
+          "then": { "properties": { "blocked_by": { "$ref": "#/$defs/question_id" } } },
+          "else": { "properties": { "blocked_by": { "type": "null" } } }
+        },
+        {
+          "description": "done and passes go together, with verification evidence.",
+          "if": { "properties": { "status": { "const": "done" } } },
+          "then": {
+            "properties": {
+              "passes": { "const": true },
+              "verified_at": { "$ref": "#/$defs/timestamp" },
+              "verified_commit": { "$ref": "#/$defs/commit" }
+            }
+          },
+          "else": { "properties": { "passes": { "const": false } } }
+        },
+        {
+          "description": "Buildable work states the requirements it implements.",
+          "if": { "properties": { "status": { "enum": ["todo", "blocked", "done"] } } },
+          "then": { "properties": { "reqs": { "minItems": 1 } } }
+        }
+      ]
+    }
+  }
+}

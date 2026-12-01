@@ -1,0 +1,9 @@
+#!/bin/sh
+# Git commit-msg hook: owner-only lock changes need the trailer 'Harness-Lock: owner' (D12).
+CODE="$(cd "$(dirname "$0")/../.." && pwd)"
+PY="$CODE/.venv/bin/python"
+if [ ! -x "$PY" ]; then
+    echo "commit-msg: $PY is missing; run ./init.sh" >&2
+    exit 1
+fi
+exec "$PY" "$CODE/harness/checks/lock_trailers.py" --commit-msg "$1"

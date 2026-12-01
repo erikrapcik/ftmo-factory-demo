@@ -1,0 +1,19 @@
+# INV-017: real personal data never enters the repository.
+# This committed list holds only path globs and generic patterns. Real names, addresses and
+# other literal strings go into the private denylist outside the repository:
+#   $HARNESS_PRIVATE_DENYLIST or ~/.config/agent-harness/denylist.txt
+#
+# path:<glob>    files that must never be committed
+# regex:<re>     content that must never be committed
+# Note-taking vaults and their exports (personal knowledge bases).
+path:**/.obsidian/**
+path:**/*.vault
+path:**/vault-export/**
+path:**/*.icloud
+path:**/*.sqlite
+path:**/*.db
+# E-mail addresses other than reserved example domains and Anthropic's no-reply address
+# (git@ SSH remotes and escape sequences such as "\n@decorator" in strings are not addresses).
+regex:(?i)(?<![\\\w.%+-])(?!git@)[A-Z0-9._%+-]+@(?!(?:[a-z0-9-]+\.)*(?:example\.(?:com|org|net)|example|invalid|test|localhost)\b)(?!anthropic\.com\b)[A-Z0-9.-]+\.[A-Z]{2,}\b
+# IBANs (country code, check digits, 11 to 30 alphanumerics, optionally grouped by 4).
+regex:\b[A-Z]{2}\d{2}[ ]?(?:[A-Z0-9]{4}[ ]?){2,7}[A-Z0-9]{1,4}\b

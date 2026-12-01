@@ -1,0 +1,10 @@
+#!/bin/sh
+# Git pre-commit hook (core.hooksPath = harness/git-hooks, set by init.sh).
+# Harness code comes from this repository; the checked repository is the one being committed.
+CODE="$(cd "$(dirname "$0")/../.." && pwd)"
+PY="$CODE/.venv/bin/python"
+if [ ! -x "$PY" ]; then
+    echo "pre-commit: $PY is missing; run ./init.sh" >&2
+    exit 1
+fi
+exec "$PY" "$CODE/harness/checks/pre_commit.py"

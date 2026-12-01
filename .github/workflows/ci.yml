@@ -1,0 +1,45 @@
+# CI runs exactly what `harness/check_all.py` runs locally (brief section 11).
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out (full history for merge-base and lock checks)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Make main available as a local branch
+        run: |
+          if git rev-parse --verify -q origin/main >/dev/null && ! git rev-parse --verify -q main >/dev/null; then
+            git branch main origin/main
+          fi
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.10"
+          enable-cache: true
+
+      - name: Install Python and locked dependencies
+        run: |
+          uv python install
+          uv sync --locked
+
+      - name: check_all
+        run: .venv/bin/python harness/check_all.py
+
+      - name: Pull request gate (the change must be implemented)
+        if: github.event_name == 'pull_request'
+        run: .venv/bin/python harness/checks/pr_gate.py

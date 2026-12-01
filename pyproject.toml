@@ -1,0 +1,157 @@
+[project]
+name = "orderguard"
+version = "0.0.0"
+description = "Pre-trade order validation against configurable risk rules (synthetic demo)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "bandit>=1.8.6",
+    "import-linter>=2.17",
+    "jsonschema>=4.26.0",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+# ---------------------------------------------------------------------------
+# Tool configuration
+# ---------------------------------------------------------------------------
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "harness", "tests", "evals", ".claude/hooks"]
+# docs/inputs/ is raw input material (legacy specs, golden tests), not project code.
+extend-exclude = ["docs/inputs"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # bugbear
+    "UP",  # pyupgrade
+    "SIM", # simplify
+    "RUF", # ruff-specific
+    "PTH", # prefer pathlib
+    "S",   # bandit subset (security)
+]
+ignore = [
+    "E501", # line length is enforced by ruff format; long strings and messages stay readable
+    "S101", # assert is the pytest idiom
+    "S603", # subprocess without shell is the intended pattern in harness scripts
+    "S607", # partial executable paths (git, uv) are intended in harness scripts
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+include = ["src", "harness", "tests", "evals", ".claude/hooks"]
+extraPaths = ["harness", "harness/checks", "tests/harness", "tests/architecture", ".claude/hooks"]
+exclude = ["**/__pycache__", ".venv", "docs/inputs"]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "standard"
+# D2: strict for all product code.
+strict = ["src/orderguard"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+# pytest's defaults plus docs/inputs/ (input material, not project code)
+norecursedirs = ["*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}", "docs/inputs"]
+addopts = ["--strict-markers", "--strict-config", "-ra", "-p", "pytester"]
+xfail_strict = true
+# Markers are registered in tests/conftest.py so they carry validation logic.
+
+# INV-007: layer boundaries (ADR 0004). The layers are declared in config/architecture.toml;
+# harness/checks/layers.py derives the import-linter contracts from it (check_all step
+# `imports`). Contracts the project adds itself under [[tool.importlinter.contracts]] run too.
+
+# ---------------------------------------------------------------------------
+# Development harness configuration (read by harness/ scripts)
+# Product-specific names live here, never as constants in harness code.
+# ---------------------------------------------------------------------------
+
+[tool.harness]
+package = "orderguard"
+src_dir = "src/orderguard"
+python = ".venv/bin/python"
+main_branch = "main"
+# Harness 2.1.0: an owner decision starts the next step in a new Terminal window (macOS,
+# harness/launch.py): the planner after `change.py new` with a brief and after gate 1, the
+# coding loop after gate 2. false only prints the command to run.
+auto_start = true
+
+[tool.harness.models]
+planner = "opus"
+reviewer = "opus"
+initializer = "sonnet"
+coding = "sonnet"
+
+[tool.harness.loop]
+max_sessions = 10
+max_turns = 80
+stall_limit = 3
+max_attempts = 3
+session_timeout_s = 3600
+# Optional bootstrap change; its first feature without dependencies is built by the initializer.
+# Empty: the template already ships the package skeleton.
+initializer_change = ""
+# Cost is logged when reported and is indicative only (subscription); no dollar limit by default.
+# Usage limits and progress (harness 1.2.0): total wait budget, silence warning, macOS notifications.
+max_wait = "8h"
+silence_warn = "5m"
+notify = true
+
+[tool.harness.verify]
+# Harness 1.4.0. Security scan (bandit on src_dir): findings at this severity or above block
+# verify_feature.py and check_all.py; off, low, medium or high.
+security_severity = "high"
+# Size cap of one feature: added plus deleted lines of its `<ID>:` commits, without the
+# paths in diff_exclude (defaults in harness/common.py). Over the cap means: split the feature.
+# 0 turns the cap off.
+max_diff_lines = 600
+
+[tool.harness.architecture]
+# Rule parameters. The product's shape (layers, adapters, LLM use) is config/architecture.toml.
+# Modules allowed to read the clock or randomness (INV-008); by default `clock` and
+# `random_source` in the declared adapter package. Set clock_modules and random_modules to
+# override.
+# Prompt files (INV-013) and LLM SDKs (INV-009): used once config/architecture.toml declares
+# LLM use; LLM SDKs may then be imported only by the adapter package.
+prompts_dir = "src/orderguard/agent/prompts"
+llm_packages = ["anthropic", "openai", "claude_agent_sdk", "litellm", "google.generativeai", "mistralai", "cohere"]
+# User-facing text only in these modules (the copy catalogue loader); empty until a product change sets it.
+copy_modules = []
+# Letters that mark user-facing text in string constants (for example "áäčďéíĺľňóôŕšťúýž");
+# empty turns the copy catalogue rule off.
+copy_letters = ""
+# Module size limit; exceptions map a quoted module name to the ADR that justifies it,
+# for example { "orderguard.x.y" = "ADR 0016" }.
+max_module_lines = 300
+module_size_exceptions = {}
+# JSON Schema files are the only other non-code files allowed in the package (INV-013).
+schemas_dir = "src/orderguard/schemas"
+
+[tool.harness.evals]
+# Used once config/architecture.toml declares LLM use (the evals steps are registered then).
+# "module:function" called as target(scenario, context) -> str; set by the first product change.
+target = ""
+judge = ""
+threshold = 0.05

@@ -1,0 +1,29 @@
+# Architecture declaration of the product (INV-007). Owned by the project: the template
+# creates it empty and never changes it. The first change of the product declares the
+# architecture here, with an ADR (the planner drafts it on the change branch, the owner
+# approves it at gate 2). Every package in src/<package>/ must be declared; until then the
+# architecture tests fail on the first package added. See docs/harness.md, section 10.
+#
+# Example (a layered product with a command line, no LLM):
+#   [layers]
+#   order = ["app", "usecases", "domain"]
+#   adapters = "infra"
+#   pure = ["domain"]
+
+[layers]
+# Layers from top to bottom; each imports only layers below it. order[0] is the composition
+# root (entry points, wiring of adapters to ports).
+order = []
+# Package with the adapters (I/O, network, clock, LLM SDKs); imported only by the
+# composition root, and it imports only the pure layers. Empty: none.
+adapters = ""
+# Layers that import only the standard library and themselves.
+pure = []
+# Test-facing package; nothing else in src imports it.
+testing = "testing"
+
+[llm]
+# true: the product calls an LLM. Activates INV-009, INV-010 and INV-013: the ModelRunner
+# rule, versioned prompts in [tool.harness.architecture] prompts_dir, the prompt version
+# check and the evals steps ([tool.harness.evals]).
+enabled = false

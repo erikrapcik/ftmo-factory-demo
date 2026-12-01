@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-harness:schemas:change",
+  "title": "changes/NNNN-slug/proposal.md front matter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "title", "class", "status", "created", "gate1_approved_at", "gate2_approved_at",
+    "implemented_at", "ideas", "adrs", "areas"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[0-9]{4}-[a-z0-9]+(-[a-z0-9]+)*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "class": { "enum": ["fix", "minor", "major", "harness"] },
+    "status": {
+      "enum": [
+        "draft", "proposal-approved", "ready-for-gate-2", "approved", "implemented", "merged",
+        "rejected", "withdrawn"
+      ]
+    },
+    "created": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "gate1_approved_at": { "$ref": "#/$defs/maybe_timestamp" },
+    "gate2_approved_at": { "$ref": "#/$defs/maybe_timestamp" },
+    "implemented_at": { "$ref": "#/$defs/maybe_timestamp" },
+    "ideas": { "type": "array", "items": { "type": "string", "pattern": "^F[0-9]{3,}$" } },
+    "adrs": { "type": "array", "items": { "type": "string", "pattern": "^[0-9]{4}$" } },
+    "areas": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z]+$" } },
+    "retroactive": { "type": "boolean" }
+  },
+  "$defs": {
+    "maybe_timestamp": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        }
+      ]
+    }
+  }
+}

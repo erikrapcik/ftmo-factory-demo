@@ -1,0 +1,29 @@
+#!/bin/sh
+# Launcher for Claude Code hooks (ADR 0003, fail-closed policy in docs/harness-build-plan.md).
+#
+# Usage (from .claude/settings.json): "$CLAUDE_PROJECT_DIR"/harness/bin/hook <hook-name>
+#
+# Runs .claude/hooks/<hook-name>.py with the project interpreter .venv/bin/python.
+# If the interpreter or the hook script is missing, the hook fails closed (exit 2, which
+# blocks a PreToolUse call or a Stop) for every role except HARNESS_ROLE=owner, for whom
+# it prints a loud warning and lets the action proceed so a broken hook can be repaired.
+# POSIX sh only (works with macOS /bin/sh and Linux dash).
+
+ROOT="${CLAUDE_PROJECT_DIR:-}"
+if [ -z "$ROOT" ]; then
+    ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+fi
+PY="$ROOT/.venv/bin/python"
+SCRIPT="$ROOT/.claude/hooks/$1.py"
+
+if [ -z "${1:-}" ] || [ ! -x "$PY" ] || [ ! -f "$SCRIPT" ]; then
+    MSG="harness hook '${1:-}' cannot run: missing $PY or $SCRIPT (run ./init.sh)"
+    if [ "${HARNESS_ROLE:-}" = "owner" ]; then
+        echo "WARNING: $MSG. Allowed because HARNESS_ROLE=owner; repair the harness." >&2
+        exit 0
+    fi
+    echo "BLOCKED (fail closed): $MSG." >&2
+    exit 2
+fi
+
+exec "$PY" "$SCRIPT"

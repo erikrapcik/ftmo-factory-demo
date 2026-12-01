@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.pyright/
+.coverage
+htmlcov/
+
+# Harness runtime state (never committed)
+harness/logs/*
+!harness/logs/.gitkeep
+harness/state/*
+!harness/state/.gitkeep
+evals/results/*
+!evals/results/.gitkeep
+
+# Local Claude Code settings (checked by doctor and the Stop hook)
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS
+.DS_Store

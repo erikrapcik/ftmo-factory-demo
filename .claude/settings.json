@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(uv run pytest *)",
+      "Bash(uv run ruff *)",
+      "Bash(uv run pyright *)",
+      "Bash(uv run lint-imports *)",
+      "Bash(.venv/bin/python harness/verify_feature.py *)",
+      "Bash(.venv/bin/python harness/context.py *)",
+      "Bash(.venv/bin/python harness/trace.py *)",
+      "Bash(.venv/bin/python harness/doctor.py *)",
+      "Bash(.venv/bin/python harness/report.py *)",
+      "Bash(.venv/bin/python harness/backlog.py *)",
+      "Bash(.venv/bin/python harness/integrity.py check *)",
+      "Bash(.venv/bin/python harness/integrity.py status *)",
+      "Bash(.venv/bin/python harness/change.py list *)",
+      "Bash(.venv/bin/python harness/change.py show *)",
+      "Bash(.venv/bin/python harness/change.py validate *)",
+      "Bash(.venv/bin/python harness/flow.py status *)",
+      "Bash(.venv/bin/python harness/flow.py next *)",
+      "Bash(.venv/bin/python harness/flow.py proposal *)",
+      "Bash(.venv/bin/python harness/flow.py spec *)",
+      "Bash(.venv/bin/python harness/flow.py build *)",
+      "Bash(.venv/bin/python harness/flow.py plan *)",
+      "Bash(.venv/bin/python harness/flow.py questions *)",
+      "Bash(.venv/bin/python harness/flow.py merged *)",
+      "Bash(.venv/bin/python harness/flow.py pr *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git branch *)",
+      "WebFetch(domain:code.claude.com)",
+      "WebFetch(domain:docs.python.org)",
+      "WebFetch(domain:docs.astral.sh)",
+      "WebFetch(domain:pypi.org)",
+      "WebFetch(domain:github.com)",
+      "WebSearch"
+    ],
+    "ask": [
+      "Bash(*change.py approve*)",
+      "Bash(*change.py reject*)",
+      "Bash(*change.py withdraw*)",
+      "Bash(*change.py mark-merged*)",
+      "Bash(*integrity.py lock*)",
+      "Bash(*adopt.py*)",
+      "Bash(*change.py new*)",
+      "Bash(*change.py close*)",
+      "Bash(*launch.py*)",
+      "Bash(*flow.py answer*)",
+      "Edit(/harness/approvals.json)",
+      "Edit(/harness/protected.lock)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git rebase *)",
+      "Bash(git commit --no-verify *)",
+      "Bash(git commit * --no-verify *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(sudo *)",
+      "Bash(claude *)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/bin/hook session_start",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/bin/hook guard_edit",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/bin/hook guard_bash",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/bin/hook guard_agent",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "WebFetch|WebSearch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/bin/hook guard_web",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/bin/hook stop_check",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
+  }
+}

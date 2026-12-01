@@ -1,0 +1,9 @@
+# Changes here will be overwritten by Copier; never edit this file by hand.
+_commit: v2.1.0
+_src_path: /Users/erik/dev/agent-harness-template
+description: Pre-trade order validation against configurable risk rules (synthetic
+    demo)
+owner_name: Erik Rapcik
+package_name: orderguard
+project_name: orderguard
+python_version: '3.12'

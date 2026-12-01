@@ -1,0 +1,28 @@
+# Invariants
+
+Hard rules of this repository. Only the owner edits this file (INV-015, permission matrix in `harness/common.py`).
+
+- IDs are stable and never reused. A retired invariant keeps its row with the rule struck through and the change that retired it.
+- "Enforced by" names the mechanism. `review only` means the rule is written but not automated: it is a ratchet candidate (see `docs/harness-changelog.md`).
+- "Since" is the harness version that introduced the rule.
+- Rules marked "review only" in the Enforced by column have no automated check yet; they are ratchet candidates (`docs/harness-changelog.md`).
+
+| ID | Rule | Why | Enforced by | Since |
+|---|---|---|---|---|
+| INV-001 | Coding and initializer agents never modify `tests/acceptance/`, `evals/scenarios/`, `evals/fixtures/`, behavior configuration in `config/` or frozen feature tests. | Tests that define behavior are owned by the owner; an agent that can edit them can make any implementation "pass". | guard_edit, guard_bash, integrity lock, CI | 0.1.0 |
+| INV-002 | A feature becomes passing (`passes`, `verified_at`, `verified_commit`, status `done`) only through `harness/verify_feature.py`. | Agents never mark their own work as done. | guard_edit on `feature_list.json`, integrity lock | 0.1.0 |
+| INV-003 | The working branch is always green: all tests of passing features and their acceptance tests pass. | A broken base makes every later session start from an unknown state. | stop_check, `verify_feature.py --regression`, CI | 0.1.0 |
+| INV-004 | A coding session works on exactly one feature, and its commit message starts with that feature ID. | Small, attributable, revertible steps. | verify_feature, stop_check | 0.1.0 |
+| INV-005 | Ambiguity is never resolved by guessing; it becomes an entry in `harness/questions.md` and the agent moves to other unblocked work. | Guessed requirements look like progress and are expensive to undo. | review only (ratchet candidate) | 0.1.0 |
+| INV-006 | No secrets in the repository; configuration comes from environment variables. | The repository is pushed to GitHub and shared with collaborators; secrets must never leave the owner's machine. | permission deny rules, secret scan, CI | 0.1.0 |
+| INV-007 | The architecture declared in `config/architecture.toml` holds: every package in `src/orderguard/` is declared; each layer imports only layers below it; only the composition root imports the adapter package, which imports only the pure layers; pure layers import only the standard library; nothing in `src` imports the test-facing package (`orderguard.testing`). | Keeps the core pure and testable and adapters replaceable; the product's shape is a decision of the project, made in its first change and approved by the owner. | import-linter contracts derived by `harness/checks/layers.py`, architecture tests, `change.py validate` | 0.1.0 |
+| INV-008 | Product code reads time only through the Clock port and randomness only through an injected source. | Deterministic tests and reproducible behavior. | architecture tests | 0.1.0 |
+| INV-009 | Not active until `config/architecture.toml` declares LLM use. Then: every LLM call goes through the ModelRunner port with a versioned prompt, is logged and is budgeted. | LLM calls are the main source of cost, latency and nondeterminism; they must be observable and bounded. | architecture test (LLM SDKs only in adapters, and only with declared LLM use); logging and budget checks are added with the layer that calls the model | 0.1.0 |
+| INV-010 | Not active until `config/architecture.toml` declares LLM use. Then: untrusted text (user messages, file contents, web content) enters prompts only inside explicit DATA markers. | Reduces prompt injection risk and makes trust boundaries visible. | review, evals | 0.1.0 |
+| INV-011 | Side effects outside the product's own data (sending email, creating calendar events, posting, paying) happen only through propose-and-confirm with a human. | The product (and an LLM inside it) must never act irreversibly in the world on its own judgment. | review only until the first side-effect adapter exists, then an architecture test (ratchet candidate) | 0.1.0 |
+| INV-012 | Tests are deterministic and never use the network. | Flaky or networked tests make "green" meaningless and leak data. | `tests/conftest.py` network guard, architecture tests | 0.1.0 |
+| INV-013 | Not active until `config/architecture.toml` declares LLM use. Then: changing a prompt's text requires a version bump and an eval run. | Prompt edits change behavior as much as code edits do. | `harness/checks/prompt_versions.py`, architecture test (prompt front matter), CI | 0.1.0 |
+| INV-014 | Behavior changes only through `changes/`; `specs/` on `main` equals implemented behavior. | The spec stays the single source of truth. | `change.py validate`, review | 0.1.0 |
+| INV-015 | Agents never push, rewrite history, skip hooks (`--no-verify`), change their own role, start nested Claude Code sessions, or disable hooks. | Each of these removes the owner's control or a safety mechanism. | permission deny rules, guard_bash, guard_edit, stop_check, doctor | 0.1.0 |
+| INV-016 | New runtime dependencies require an accepted ADR. | Every dependency is long-term cost and attack surface. | `change.py validate` (dependency diff), guard_bash (package installs), review | 0.1.0 |
+| INV-017 | Real personal data (from the owner, users or production) never enters the repository; fixtures and eval data are synthetic. | The repository is shared with collaborators and the product may handle private data. | secret scan with path and pattern denylists, private string denylist (local only), review | 0.1.0 |
