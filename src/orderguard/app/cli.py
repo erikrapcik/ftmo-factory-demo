@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from importlib.metadata import version
 from pathlib import Path
 
 from orderguard.domain import Clock, Decision, InvalidInput, Order, Side
@@ -18,6 +20,7 @@ DEFAULT_CONFIG = Path("config") / "orderguard.toml"
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="orderguard")
+    parser.add_argument("--version", action="store_true", help="print the version and exit")
     commands = parser.add_subparsers(dest="command")
     check = commands.add_parser("check", help="check an order against the rules")
     check.add_argument("--account", required=True, type=Path)
@@ -36,6 +39,14 @@ def _format_text(decision: Decision) -> str:
         return "ACCEPT\n"
     lines = ["REJECT"] + [f"  {r.code.value}  {r.message}" for r in decision.reasons]
     return "\n".join(lines) + "\n"
+
+
+def _format_json(decision: Decision) -> str:
+    payload = {
+        "decision": "ACCEPT" if decision.accepted else "REJECT",
+        "reasons": [{"code": r.code.value, "message": r.message} for r in decision.reasons],
+    }
+    return json.dumps(payload) + "\n"
 
 
 def _decimal(text: str) -> Decimal:
@@ -61,7 +72,7 @@ def _run_check(args: argparse.Namespace, clock: Clock) -> int:
     except (InvalidInput, ValueError) as error:
         sys.stderr.write(f"error: {error}\n")
         return 2
-    sys.stdout.write(_format_text(decision))
+    sys.stdout.write(_format_json(decision) if args.json else _format_text(decision))
     return 0 if decision.accepted else 1
 
 
@@ -71,6 +82,9 @@ def main(argv: list[str] | None = None, *, clock: Clock | None = None) -> int:
         args = parser.parse_args(argv)
     except SystemExit as exit_:
         return exit_.code if isinstance(exit_.code, int) else 2
+    if args.version:
+        sys.stdout.write(f"orderguard {version('orderguard')}\n")
+        return 0
     if args.command != "check":
         parser.print_usage(sys.stderr)
         sys.stderr.write("error: a command is required\n")
