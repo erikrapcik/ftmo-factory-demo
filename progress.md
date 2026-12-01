@@ -39,3 +39,9 @@ Append-only session log. Every agent session appends exactly one block at the en
 - Verification: passed
 - Decisions and surprises: none; all five rules now report in the REQ-RULES-007 order.
 - Next session should know: the RULES area is complete; F005, F006 and F007 depend on F004 only.
+
+## 2026-12-01 16:10 | coding | F004 | session a37abf4d-2769-40c3-9016-decb0f768c69
+- Did: added `infra.clock.SystemClock`, `infra.toml_files` (Decimal-exact readers), `usecases.check_order`, `app.cli.main` (check command, text output, `--at`, `--config`) and `testing.FixedClock`. Feature tests in `tests/features/test_F004_use_case.py`.
+- Verification: passed
+- Decisions and surprises: the readers only check for missing keys, TOML errors and non-numbers (raised as `InvalidInput`, printed as `error:` with exit 2); full validation of file formats and options belongs to F006 and F007. `--json` is accepted but unused.
+- Next session should know: `app/cli.py` catches `InvalidInput` and `ValueError` in `_run_check`; F005 adds JSON and `--version` there, F006 and F007 tighten validation in `infra/toml_files.py` and the option parsing.
