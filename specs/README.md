@@ -13,8 +13,8 @@ What the system does **now**. On `main`, every requirement here is implemented a
 
 | Area code | Title | Files | Status |
 |---|---|---|---|
-
-No areas yet. The first product change adds the first area file and its row here.
+| RULES | Pre-trade risk rules | [`rules.md`](rules.md) | active |
+| CLI | Command line interface | [`cli.md`](cli.md) | active |
 
 ## Glossary
 

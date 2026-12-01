@@ -35,12 +35,17 @@
     "INVARIANTS.md": "a6e9f540b25cd9ceca184c2624408eeeacc610129100de34aac0edfbb93684ea",
     "LICENSE": "b3671c629df4045cf7671ab16ba930810de85af1248df2611fb62e4a2360fbb0",
     "README.md": "8e93a874bdd86bbb4e131d0dd4824ead14163caa16fc7dcf61724d66cfd388c3",
+    "changes/0001-orderguard-v1/brief.md": "4a598dcf368c58b9e5925f45e23a5930d380b0aa37ff287166563d0d0f3970d4",
+    "changes/0001-orderguard-v1/design.md": "2d5d94138b351f4397efc2cec86f2242ef0ff9d0a509f2ddce54ab51ba5fd052",
+    "changes/0001-orderguard-v1/proposal.md": "e633cb627e8be8f64ae85d8917a7a1a74c1d07d8837207db025c7883ca442aff",
+    "changes/0001-orderguard-v1/review.md": "84d31b7c0778094f6f1929345af9c950bf78dbde101112683c0907d746c820f0",
     "changes/README.md": "9abec2a8714ba0edadd65d3fb6073e826d637e877012aaba957e7e95fd7b4dda",
     "changes/_templates/design.md": "165e867e129b4e92982fa464eaf81c7cefb1392c7e862de23e91771e93dec18f",
     "changes/_templates/gate-checklists.md": "4260d46e369aaf372ce577385cdf6c5155d755ca998e203897d9ab1b34a4582c",
     "changes/_templates/proposal.md": "83e1d2e2f0031a922ecf779b93ec0d1690d78301819031ee7abd8a36e72a90ab",
     "changes/_templates/review.md": "8ddf21ba8b89ae93165fbc14812876cf45729882c63fd09ca1e86760930ed1eb",
-    "config/architecture.toml": "ea533ce446f40ad67332cfe74dc80468170df552df8ea8dc071ec8076dc0edbd",
+    "config/architecture.toml": "fa746de0b6038eeab5ee9b1875fc87eb5c1f1b81deeb69849f631d8f2bdc7e48",
+    "config/orderguard.toml": "df50aa809605a6e0158f6987fb22d071d6c80e6488834c057140884c82ca5333",
     "docs/adr/0001-record-architecture-decisions.md": "1a88425861315735bfefb9ef9048fdcbb2faebd385353ccde86528cf52012ae2",
     "docs/adr/0002-three-harness-layers.md": "5b3f8498488a14a9af5b22bd8177aa28860130372dfae40b8a05413a4a5f7c3c",
     "docs/adr/0003-python-uv-dependency-policy.md": "88146944814b77c28ac53fe3f5b3bb3f7d86c2d6292c1641b785d9b64f2cf76f",
@@ -49,7 +54,8 @@
     "docs/adr/0006-enforcement-over-instruction.md": "218dc3a8e120027ca8b20ccefa006a434c077262a5d49f00a90ee3677063486b",
     "docs/adr/0007-roles-via-harness-role.md": "b11483c6b273fbfe3fd816af0ebd28963e8ba8c8c1613763a865b8e24cc276a5",
     "docs/adr/0008-evaluation-of-llm-behavior.md": "cd4e99c0e7b20471d3a0d61c3f61bd332b0f96f5cceb5002957e21af29705fab",
-    "docs/adr/README.md": "ea08f4ac41f16e72b7dbf78d9595da2e52ca99c5fb7183b667d61b1b54514416",
+    "docs/adr/0009-orderguard-architecture.md": "fa3b41f3cf5fbc0da69d4b9b0d04f12e4ff8af51f8ecfb9a62485de255050399",
+    "docs/adr/README.md": "c3d59ec47addab157b87f4fff9aaa777361bb6f125681680f29e3cec543520c9",
     "docs/adr/template.md": "7b4e4711ac37fe5f1b3ce58cf542b98971c5951fbb30d47b9f0d1ef1459287ad",
     "docs/developer-guide.md": "7b113dcc13d00a345a2c1d119cf15327f5ddf42077b6e31c5945fa6e48151ceb",
     "docs/harness-changelog.md": "93b01199b41096681479baccd7712f2319a3e432b2b6c9b291b8db736e27b3d5",
@@ -61,11 +67,11 @@
     "evals/results/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "evals/run_evals.py": "c8df51a70d9595b77070ac3e2cadee132a7afdfb94624087ceea20d802375103",
     "evals/scenarios/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "feature_list.json": "c3e6781af890a2bea52cea0cd54dadae98a6df2602c66b7ae2bc91c714f0aa50",
+    "feature_list.json": "d02d4131548d881fd8ec59a5d38b3e953f726288dec5f33243a85136584f27fd",
     "harness/VERSION": "c89b87c262e9d5ffd20e73aac74a1772adcc9f5a21682cc33adcf5086e5fef5c",
     "harness/adopt.py": "0982083bd3d0dfae5b804769b27e9d83a4a2635491ff491993e01d21b3798cc7",
     "harness/agent_session.py": "5ae4f84be1fa138bbfe35d17ea7e8d2a66ca9aa38767c5c65df0df058808bf2a",
-    "harness/approvals.json": "84dd08a27771bb67f7c204a30269b17dd21e74f8dedb9849dbbfda07e8104f20",
+    "harness/approvals.json": "62671fcf46b5a6e802d47ec13114ab11578be55b832b53a6973c31240cf240c1",
     "harness/architecture.py": "ad219e8f0591acd53dd8c273f8fa0b9a0f253f60360b76e10f82a8ee2f2b7cff",
     "harness/audit.py": "8b3c10f8444a522f98c82ca473b471fcf37e7a9a51654e118dc660b8aee151ca",
     "harness/backlog.py": "b3d60303c2ea5b9a0adf14f1b11dbcce52da470dba93da713d7b3e2057d9c389",
@@ -108,11 +114,22 @@
     "harness/verify_feature.py": "ce7a125262ed8aabd891d18570b86925ad5dd08fcf071709268d793aacf70dd5",
     "harness/waiting.py": "4fca9f7b46418991bb1fe85aef829da40b3c38ef9cfb99799e74f7a7b950c4f4",
     "init.sh": "70559a2fd997ec5bf2cacf49b884a36901def17eac141f9b10dd9ad39b52a7ae",
-    "pyproject.toml": "69f15dec5a3d0b066e84d5c4c9609f090478814353038562b27296a5e870149e",
-    "specs/README.md": "3890b37cf222cc9c48c92b5a453492aa9fd92818394d7c26c22703f909c3b32c",
+    "pyproject.toml": "767a95e25f940ed84c4bba3f2111338b7a8777869387fcab7ff083795d523354",
+    "specs/README.md": "1b2149afa8ee3c66f7c0141878ce35da33c871a352cec1a00df425ab52d98afe",
     "specs/_conventions.md": "1be4aecdfab371dd9465376bf9202d47c38cde7ace969e803ac64329e75c03e2",
     "specs/_retired.md": "7160cad46347c14d51d5399a666e9aa2b1969d3750895eac42e3127887ec4128",
+    "specs/cli.md": "30968afb36e471d3e4f53f2b6aa441e188d3c4fada4034b2f35863185bbffa4d",
+    "specs/rules.md": "96081c44b384d7bd3237e978b70b2a096faae48b5d5bbebc804e2f87b4ca2823",
     "tests/acceptance/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/acceptance/cli/fixtures/accounts/demo-01.toml": "cc47bd5d7d1555ae79545cc343ccc9216dbfc49904032954c1a146fa3d2bc7c8",
+    "tests/acceptance/cli/fixtures/accounts/demo-02.toml": "1169cbe07e5c6cee8010e0f7f7df8ed4658278622d9328692ff236f037f590de",
+    "tests/acceptance/cli/test_cli_check.py": "fe19ddaa7ce345b9ea79de872be788b9a435e13a4025eb28c13cfcbc9e107631",
+    "tests/acceptance/cli/test_cli_invalid_files.py": "8899af79d71f5c4a969983f6bfbe0c21029d4be8211f460cc650e96866478d51",
+    "tests/acceptance/cli/test_cli_invalid_options.py": "1ad174ba38e91319a798ac4bd2218bac3b039d53ea96ee9433c8cf3918d4e65b",
+    "tests/acceptance/cli/test_cli_json_version.py": "304de564f6c159f6f4355c20dbcba4fe2f5eac6cb3cef519b7b2cabc15306d5e",
+    "tests/acceptance/rules/test_rules_basic.py": "e5f28ea0baa94f0600ca9d181e7960e4207de76305aabd0840e8775b720f5132",
+    "tests/acceptance/rules/test_rules_limits.py": "0b168ed31f042c6d04c0d676ce222c8764c67ba2c1b90873d7b61e2d1b62c4de",
+    "tests/acceptance/rules/test_rules_window.py": "64a6df6771e46eff17e9b8cc3cbcdc90252215a224b749bd6a5719ca48e831d4",
     "tests/architecture/conftest.py": "9afee5a5e1b1514f862df3f338fab81262179cf1a0389f960b38b991d93fd090",
     "tests/architecture/rules.py": "b3a9a0449c039bea1df4092ac276b09c3c1aca5f6c31b3e0da56213c8f1dc06e",
     "tests/architecture/test_architecture.py": "b9b78aae548a1cc3f9db9eda7b278ccc20a758d4c35eb08492eb41217e1fba79",
@@ -152,8 +169,37 @@
     "tests/harness/test_trace_context.py": "21dbcdb373dd92c311cfd597ca36c3896f5da8efac1952b8ee0453cf071e4139",
     "tests/harness/test_verify.py": "a5f0f7900fa3fbb30587fe107903e23a36040c1290987b8eada80783bd7f6f3f",
     "tests/harness/test_verify_gates.py": "f96c4fcc42e20adf1793489470138690b888f48262bc9985eff023f83a496cea",
-    "uv.lock": "7c1afd1ee54950a245e47f684d0a2a54e80f0ec668306760df026c51878ea3bf"
+    "uv.lock": "60ee618d255cbfec895fccb27171f9b1f8517f895834a566278fd70e23f17c07"
   },
-  "frozen": {},
+  "frozen": {
+    "tests/features/test_F001_domain.py": {
+      "sha256": "39fca69dc91aae54c1042a9c5175c2309d937a2ff93b228932f5bf96347f2115",
+      "feature": "F001"
+    },
+    "tests/features/test_F002_limits.py": {
+      "sha256": "6f9e5dcfe140778065f688dd0ce0ddd7f82886b97aa2922f5c2b37e677aa6826",
+      "feature": "F002"
+    },
+    "tests/features/test_F003_window.py": {
+      "sha256": "b41aee3760bc2c8a5cb2843174cee0f5bd4a57036279c7dbadf4b542080e5bea",
+      "feature": "F003"
+    },
+    "tests/features/test_F004_use_case.py": {
+      "sha256": "8859b9a61cad155ddbddf5839a385d1928017c3819a5772d6a4969d7b003b5a9",
+      "feature": "F004"
+    },
+    "tests/features/test_F005_json_version.py": {
+      "sha256": "88dd3b5765376d1dfa5b781cf1c44d4138930e15a339a49b9312d844c2250b60",
+      "feature": "F005"
+    },
+    "tests/features/test_F006_invalid_input.py": {
+      "sha256": "daf2b0fd0cefd39e3bdf856237f8560632f9deea360398da1db5db6b6a817ee7",
+      "feature": "F006"
+    },
+    "tests/features/test_F007_file_validation.py": {
+      "sha256": "2c72229f6e69e082d6bb85a86535d1af43c0b504e9e3aaa6c5cf4aa31b220e0f",
+      "feature": "F007"
+    }
+  },
   "template": "v2.1.0"
 }

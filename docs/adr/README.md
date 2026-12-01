@@ -17,3 +17,4 @@ Decisions that shape the product or the harness, in Michael Nygard's format (`te
 | [0006](0006-enforcement-over-instruction.md) | Enforcement over instruction | accepted |
 | [0007](0007-roles-via-harness-role.md) | Roles via HARNESS_ROLE and their limits | accepted |
 | [0008](0008-evaluation-of-llm-behavior.md) | Evaluation of LLM behavior | accepted |
+| [0009](0009-orderguard-architecture.md) | orderguard architecture: pure rule domain, use cases, CLI composition root, infra adapters | accepted |

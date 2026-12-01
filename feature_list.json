@@ -1,4 +1,301 @@
 {
   "schema_version": 2,
-  "features": []
+  "features": [
+    {
+      "id": "F001",
+      "title": "Domain model, check function, stop loss and instrument rules",
+      "change": "0001-orderguard-v1",
+      "kind": "feature",
+      "priority": 10,
+      "depends_on": [],
+      "reqs": [
+        "REQ-RULES-001",
+        "REQ-RULES-002",
+        "REQ-RULES-003",
+        "REQ-RULES-010"
+      ],
+      "description": "Create the pure layer `orderguard.domain` (standard library only, INV-007) with the types and the library function of specs/rules.md, section 'Interface details': `Side`, `Order`, `Account`, `ReasonCode`, `Reason`, `Decision`, `RuleConfig` (with the limits, the instruments as a mapping of name to pip value, and the trading window: closed_from, closed_until as weekday plus time, and the time zone name) and `check(account, order, at, rules)`. All amounts, lots and pips are `decimal.Decimal`. `check` raises `ValueError` for a naive `at` (REQ-RULES-010), then applies the rules in the fixed order of REQ-RULES-007; this feature implements the first two: `STOP_LOSS_REQUIRED` (REQ-RULES-002) and `INSTRUMENT_NOT_ALLOWED` (REQ-RULES-003), with the exact messages of the spec. Structure `check` so that F002 and F003 add the other three rules in their place in the order. Also add the decimal display helper (two decimals, half up) in `domain/money.py`, and the domain ports module (`Clock` protocol with `now() -> datetime`; account and rule source protocols as in changes/0001-orderguard-v1/design.md) even if only the types are used yet. In `orderguard.testing` add `demo_account(**overrides)` and `default_rules(**overrides)` exactly as specified (default_rules builds the brief's defaults in memory, identical in value to config/orderguard.toml, and accepts closed_from/closed_until strings such as 'friday 21:00'). Suggested modules: changes/0001-orderguard-v1/design.md, table under 'Architecture'.",
+      "verification": [
+        "uv run pytest tests/acceptance/rules/test_rules_basic.py passes",
+        "In a Python shell: check(demo_account(), Order(instrument='BTCUSD', side=Side.BUY, lots=Decimal('1'), stop_loss_pips=None), datetime(2026, 12, 2, 10, tzinfo=UTC), default_rules()) returns REJECT with STOP_LOSS_REQUIRED then INSTRUMENT_NOT_ALLOWED",
+        "src/orderguard/domain imports only the standard library (harness/checks/layers.py and tests/architecture pass)"
+      ],
+      "acceptance_tests": [
+        "tests/acceptance/rules/test_rules_basic.py::test_order_within_all_limits",
+        "tests/acceptance/rules/test_rules_basic.py::test_sell_order_within_all_limits",
+        "tests/acceptance/rules/test_rules_basic.py::test_rejection_carries_code_and_message",
+        "tests/acceptance/rules/test_rules_basic.py::test_stop_loss_of_30_pips",
+        "tests/acceptance/rules/test_rules_basic.py::test_no_stop_loss",
+        "tests/acceptance/rules/test_rules_basic.py::test_zero_stop_loss",
+        "tests/acceptance/rules/test_rules_basic.py::test_allowed_instrument",
+        "tests/acceptance/rules/test_rules_basic.py::test_instrument_not_configured",
+        "tests/acceptance/rules/test_rules_basic.py::test_instrument_in_lower_case",
+        "tests/acceptance/rules/test_rules_basic.py::test_naive_request_time"
+      ],
+      "evals": [],
+      "status": "done",
+      "blocked_by": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:08:31+00:00",
+      "verified_commit": "480fdf6ea74a95130395151669fb09dde1918dcf",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "F002",
+      "title": "Daily loss limit and risk per order rules with exact decimals",
+      "change": "0001-orderguard-v1",
+      "kind": "feature",
+      "priority": 20,
+      "depends_on": [
+        "F001"
+      ],
+      "reqs": [
+        "REQ-RULES-005",
+        "REQ-RULES-006",
+        "REQ-RULES-008",
+        "REQ-RULES-009"
+      ],
+      "description": "Add the rules `DAILY_LOSS_LIMIT_REACHED` (REQ-RULES-005: realized loss today >= start-of-day equity x daily_loss_limit_percent / 100) and `RISK_PER_TRADE_EXCEEDED` (REQ-RULES-006: lots x stop loss pips x pip value > equity x max_risk_per_order_percent / 100) to `orderguard.domain.check`, in their place in the order of REQ-RULES-007 (daily loss before risk, both after the trading window slot that F003 fills). The risk rule is skipped when the order has no or a zero stop loss or its instrument is not configured. Comparisons use exact Decimal values without rounding; only the amounts in messages are rounded to two decimals half up (REQ-RULES-008), with the exact message texts of specs/rules.md. Every limit comes from the RuleConfig argument (REQ-RULES-009); nothing is hard-coded.",
+      "verification": [
+        "uv run pytest tests/acceptance/rules/test_rules_limits.py passes",
+        "Risk exactly equal to the limit (EURUSD 5 lots, 20 pips on demo-01) is accepted; 0.1 lots x 3 pips on equity 300.00 is accepted"
+      ],
+      "acceptance_tests": [
+        "tests/acceptance/rules/test_rules_limits.py::test_loss_well_below_the_limit",
+        "tests/acceptance/rules/test_rules_limits.py::test_loss_just_below_the_limit",
+        "tests/acceptance/rules/test_rules_limits.py::test_loss_equal_to_the_limit",
+        "tests/acceptance/rules/test_rules_limits.py::test_loss_above_the_limit",
+        "tests/acceptance/rules/test_rules_limits.py::test_risk_below_the_limit",
+        "tests/acceptance/rules/test_rules_limits.py::test_risk_equal_to_the_limit",
+        "tests/acceptance/rules/test_rules_limits.py::test_risk_above_the_limit",
+        "tests/acceptance/rules/test_rules_limits.py::test_risk_above_the_limit_with_another_pip_value",
+        "tests/acceptance/rules/test_rules_limits.py::test_no_risk_check_without_stop_loss",
+        "tests/acceptance/rules/test_rules_limits.py::test_no_risk_check_for_an_instrument_not_allowed",
+        "tests/acceptance/rules/test_rules_limits.py::test_boundary_that_binary_floating_point_would_miss",
+        "tests/acceptance/rules/test_rules_limits.py::test_limit_with_more_than_two_decimals",
+        "tests/acceptance/rules/test_rules_limits.py::test_risk_just_below_a_limit_with_more_than_two_decimals",
+        "tests/acceptance/rules/test_rules_limits.py::test_half_up_rounding_in_messages",
+        "tests/acceptance/rules/test_rules_limits.py::test_higher_risk_percentage",
+        "tests/acceptance/rules/test_rules_limits.py::test_lower_risk_percentage",
+        "tests/acceptance/rules/test_rules_limits.py::test_higher_daily_loss_percentage",
+        "tests/acceptance/rules/test_rules_limits.py::test_different_pip_value",
+        "tests/acceptance/rules/test_rules_limits.py::test_different_instrument_list"
+      ],
+      "evals": [],
+      "status": "done",
+      "blocked_by": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:09:35+00:00",
+      "verified_commit": "373c8e2e307707dacd85c19d0e544bf4be747f1c",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "F003",
+      "title": "Trading window rule with time zone and fixed reason order",
+      "change": "0001-orderguard-v1",
+      "kind": "feature",
+      "priority": 30,
+      "depends_on": [
+        "F002"
+      ],
+      "reqs": [
+        "REQ-RULES-004",
+        "REQ-RULES-007"
+      ],
+      "description": "Add the rule `OUTSIDE_TRADING_WINDOW` (REQ-RULES-004) to `orderguard.domain.check`, third in the order of REQ-RULES-007. `RuleConfig` holds the time zone as its IANA name; `check` resolves it with `zoneinfo.ZoneInfo` (standard library, allowed in the pure domain; see changes/0001-orderguard-v1/design.md, Architecture). Convert the request time to that zone, place it on the weekly cycle (Monday 00:00 to Sunday 24:00) and reject it when it lies in [closed_from, closed_until); the period may wrap over the end of the week (closed_from later in the week than closed_until). The message is `trading window is closed from <Weekday> <HH:MM> to <Weekday> <HH:MM> <time zone>` with capitalized English weekdays. Confirm that all five rules now report in the fixed order (REQ-RULES-007). The Europe/Prague scenario needs the system time zone database, which macOS and the CI runner provide.",
+      "verification": [
+        "uv run pytest tests/acceptance/rules passes",
+        "Friday 2026-12-04 21:00 UTC is rejected, 20:59 accepted; Sunday 2026-12-06 23:00 UTC accepted"
+      ],
+      "acceptance_tests": [
+        "tests/acceptance/rules/test_rules_window.py::test_friday_before_the_close",
+        "tests/acceptance/rules/test_rules_window.py::test_friday_at_the_close",
+        "tests/acceptance/rules/test_rules_window.py::test_saturday_midday",
+        "tests/acceptance/rules/test_rules_window.py::test_sunday_before_the_reopen",
+        "tests/acceptance/rules/test_rules_window.py::test_sunday_at_the_reopen",
+        "tests/acceptance/rules/test_rules_window.py::test_request_time_with_an_offset_inside_the_period",
+        "tests/acceptance/rules/test_rules_window.py::test_request_time_with_an_offset_outside_the_period",
+        "tests/acceptance/rules/test_rules_window.py::test_period_wrapping_over_the_end_of_the_week",
+        "tests/acceptance/rules/test_rules_window.py::test_configured_time_zone",
+        "tests/acceptance/rules/test_rules_window.py::test_three_broken_rules",
+        "tests/acceptance/rules/test_rules_window.py::test_daily_loss_and_risk",
+        "tests/acceptance/rules/test_rules_window.py::test_window_daily_loss_and_risk",
+        "tests/acceptance/rules/test_rules_window.py::test_four_broken_rules"
+      ],
+      "evals": [],
+      "status": "done",
+      "blocked_by": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:10:20+00:00",
+      "verified_commit": "3ce22f92863d6d1736def51ffe8b07f6fbaf8aad",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "F004",
+      "title": "CLI check command with text output, account and configuration files, request time",
+      "change": "0001-orderguard-v1",
+      "kind": "feature",
+      "priority": 40,
+      "depends_on": [
+        "F003"
+      ],
+      "reqs": [
+        "REQ-CLI-001",
+        "REQ-CLI-003",
+        "REQ-CLI-004",
+        "REQ-CLI-007"
+      ],
+      "description": "Build the path from the command line to the decision (specs/cli.md). Layers per config/architecture.toml: `orderguard.infra.toml_files` reads the account file and the rule configuration file with `tomllib.load(..., parse_float=Decimal)` (integers converted to Decimal, never float) into `Account` and `RuleConfig`; `orderguard.infra.clock.SystemClock` is the only code that reads the current time (INV-008), returning an aware UTC datetime; `orderguard.usecases.check_order(order, accounts, rules, clock, at=None)` loads account and rules through the domain ports, uses `at` or `clock.now()`, and calls `domain.check`; `orderguard.app.cli.main(argv=None, *, clock=None) -> int` parses `check --account --instrument --side --lots [--stop-loss-pips] [--at] [--config] [--json]` with argparse, reads the configuration from `--config` or `config/orderguard.toml` relative to the current working directory (REQ-CLI-007), prints `ACCEPT` or `REJECT` plus one line per reason (two spaces, code, two spaces, message) and returns 0 or 1 (REQ-CLI-001). `--at` is parsed as ISO 8601 with offset (REQ-CLI-004). `main` returns the exit code and never raises SystemExit (catch argparse's exit and return its code). Add `FixedClock(at)` with `now()` to `orderguard.testing`. This feature covers valid input; full validation with exit code 2 comes in F006 and F007, JSON and --version in F005 (accepting `--json` here and leaving it unused is fine).",
+      "verification": [
+        "uv run pytest tests/acceptance/cli/test_cli_check.py passes",
+        "From the repository root: uv run orderguard check --account tests/acceptance/cli/fixtures/accounts/demo-01.toml --instrument EURUSD --side buy --lots 5 --stop-loss-pips 30 --at 2026-12-02T10:00:00Z prints the REJECT example of the brief and exits 1",
+        "Only orderguard.infra.clock reads the clock (tests/architecture passes)"
+      ],
+      "acceptance_tests": [
+        "tests/acceptance/cli/test_cli_check.py::test_accepted_order",
+        "tests/acceptance/cli/test_cli_check.py::test_rejected_order",
+        "tests/acceptance/cli/test_cli_check.py::test_several_reasons",
+        "tests/acceptance/cli/test_cli_check.py::test_account_values_come_from_the_file",
+        "tests/acceptance/cli/test_cli_check.py::test_integer_amounts",
+        "tests/acceptance/cli/test_cli_check.py::test_decimal_amounts_are_exact",
+        "tests/acceptance/cli/test_cli_check.py::test_file_amounts_binary_floating_point_cannot_represent",
+        "tests/acceptance/cli/test_cli_check.py::test_explicit_time_in_the_closed_period",
+        "tests/acceptance/cli/test_cli_check.py::test_explicit_time_with_an_offset_inside_the_period",
+        "tests/acceptance/cli/test_cli_check.py::test_explicit_time_with_an_offset_outside_the_period",
+        "tests/acceptance/cli/test_cli_check.py::test_explicit_time_with_a_negative_offset",
+        "tests/acceptance/cli/test_cli_check.py::test_current_time_in_the_closed_period",
+        "tests/acceptance/cli/test_cli_check.py::test_current_time_on_a_weekday",
+        "tests/acceptance/cli/test_cli_check.py::test_default_configuration_location",
+        "tests/acceptance/cli/test_cli_check.py::test_explicit_configuration_file",
+        "tests/acceptance/cli/test_cli_check.py::test_shipped_configuration_holds_the_defaults"
+      ],
+      "evals": [],
+      "status": "done",
+      "blocked_by": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:11:43+00:00",
+      "verified_commit": "bc4042247316b2757893480b1f65f90f0be25425",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "F005",
+      "title": "CLI JSON output and version",
+      "change": "0001-orderguard-v1",
+      "kind": "feature",
+      "priority": 50,
+      "depends_on": [
+        "F004"
+      ],
+      "reqs": [
+        "REQ-CLI-002",
+        "REQ-CLI-006"
+      ],
+      "description": "In `orderguard.app.cli`: with `--json`, print the decision as one line `{\"decision\": \"ACCEPT\"|\"REJECT\", \"reasons\": [{\"code\": ..., \"message\": ...}]}` (json.dumps with the default separators, keys in this order, reasons in rule order) and return the same exit code as the text output (REQ-CLI-002). `orderguard --version` prints `orderguard <version>` with the version from `importlib.metadata.version(\"orderguard\")` and returns 0 without raising SystemExit (REQ-CLI-006).",
+      "verification": [
+        "uv run pytest tests/acceptance/cli/test_cli_json_version.py passes",
+        "uv run orderguard --version prints orderguard 0.1.0"
+      ],
+      "acceptance_tests": [
+        "tests/acceptance/cli/test_cli_json_version.py::test_rejected_order_as_json",
+        "tests/acceptance/cli/test_cli_json_version.py::test_accepted_order_as_json",
+        "tests/acceptance/cli/test_cli_json_version.py::test_several_reasons_as_json",
+        "tests/acceptance/cli/test_cli_json_version.py::test_version"
+      ],
+      "evals": [],
+      "status": "done",
+      "blocked_by": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:12:28+00:00",
+      "verified_commit": "fef6ca83f0bd897ce5d680adf765d4e015072f94",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "F006",
+      "title": "CLI invalid command line input exits with code 2",
+      "change": "0001-orderguard-v1",
+      "kind": "feature",
+      "priority": 60,
+      "depends_on": [
+        "F004"
+      ],
+      "reqs": [
+        "REQ-CLI-005"
+      ],
+      "description": "In `orderguard.app.cli`, treat every invalid command line input listed in REQ-CLI-005 as invalid input: no command, unknown option, missing required option, side other than exactly buy or sell, lots not a finite decimal or not more than zero, stop loss not a finite decimal or negative (zero stays valid and gives STOP_LOSS_REQUIRED), --at not ISO 8601 or without UTC offset. For each: an error message containing `error:` on stderr (for example `orderguard: error: --lots must be more than zero`), nothing on stdout (also with --json), return 2, never raise SystemExit. argparse's own errors already write `... error: ...` to stderr; make sure main returns 2 for them.",
+      "verification": [
+        "uv run pytest tests/acceptance/cli/test_cli_invalid_options.py passes",
+        "uv run orderguard check --account tests/acceptance/cli/fixtures/accounts/demo-01.toml --instrument EURUSD --side buy --lots -1 prints an error on stderr and exits 2"
+      ],
+      "acceptance_tests": [
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_no_command",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_unknown_option",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_missing_instrument",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_side_not_buy_or_sell",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_zero_lots",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_negative_lots",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_lots_not_a_number",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_negative_stop_loss",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_stop_loss_not_a_number",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_malformed_time",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_time_without_offset",
+        "tests/acceptance/cli/test_cli_invalid_options.py::test_invalid_input_with_json"
+      ],
+      "evals": [],
+      "status": "done",
+      "blocked_by": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:13:40+00:00",
+      "verified_commit": "23d18890213c662dc2fbf684255377ca20b721b4",
+      "added": "2026-12-01"
+    },
+    {
+      "id": "F007",
+      "title": "Validation of the account file and the rule configuration file",
+      "change": "0001-orderguard-v1",
+      "kind": "feature",
+      "priority": 70,
+      "depends_on": [
+        "F004"
+      ],
+      "reqs": [
+        "REQ-CLI-008",
+        "REQ-CLI-009"
+      ],
+      "description": "In `orderguard.infra.toml_files`, validate both files against the formats in specs/cli.md ('Account file format', 'Rule configuration format') and raise the domain's invalid input error with a short explanation; `orderguard.app.cli` turns it into an error message containing `error:` on stderr, nothing on stdout, exit code 2. Account file (REQ-CLI-008): missing file, invalid TOML, missing or unknown key, non-empty string id, currency exactly USD, amounts must be TOML integers or floats (not strings or booleans), equity >= 0, start_of_day_equity > 0, realized_loss_today >= 0. Rule configuration (REQ-CLI-009): missing file (also at the default location), invalid TOML, exactly the tables limits, instruments and trading_window, missing or unknown key in limits and trading_window, percentages > 0, pip values > 0 (an empty instruments table is valid), weekly times `<lowercase weekday> HH:MM`, closed_from different from closed_until, time zone known to zoneinfo.",
+      "verification": [
+        "uv run pytest tests/acceptance/cli/test_cli_invalid_files.py passes",
+        "uv run orderguard check --account missing.toml --instrument EURUSD --side buy --lots 1 --stop-loss-pips 10 prints an error on stderr and exits 2"
+      ],
+      "acceptance_tests": [
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_missing_account_file",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_account_file_not_toml",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_account_field_missing",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_unknown_account_field",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_amount_not_a_number",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_currency_not_usd",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_negative_equity",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_zero_start_of_day_equity",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_negative_realized_loss",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_empty_account_id",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_missing_configuration_file",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_no_configuration_at_the_default_location",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_configuration_not_toml",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_configuration_key_missing",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_unknown_configuration_key",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_percentage_not_more_than_zero",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_negative_pip_value",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_malformed_weekly_time",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_unknown_time_zone",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_empty_instruments_table_is_valid",
+        "tests/acceptance/cli/test_cli_invalid_files.py::test_empty_closed_period"
+      ],
+      "evals": [],
+      "status": "done",
+      "blocked_by": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:16:59+00:00",
+      "verified_commit": "ff26e196a0fee09967b53e671e3e046c8cc1835e",
+      "added": "2026-12-01"
+    }
+  ]
 }

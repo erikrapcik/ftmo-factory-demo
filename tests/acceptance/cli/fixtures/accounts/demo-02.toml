@@ -1,0 +1,6 @@
+# Synthetic account demo-02: like demo-01, but the daily loss limit is reached. Not real data.
+id = "demo-02"
+currency = "USD"
+equity = 100000.00
+start_of_day_equity = 100000.00
+realized_loss_today = 5000.00
