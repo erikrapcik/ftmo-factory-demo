@@ -123,11 +123,11 @@
         "tests/acceptance/rules/test_rules_window.py::test_four_broken_rules"
       ],
       "evals": [],
-      "status": "todo",
+      "status": "done",
       "blocked_by": null,
-      "passes": false,
-      "verified_at": null,
-      "verified_commit": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:10:20+00:00",
+      "verified_commit": "3ce22f92863d6d1736def51ffe8b07f6fbaf8aad",
       "added": "2026-12-01"
     },
     {

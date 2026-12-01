@@ -179,6 +179,10 @@
     "tests/features/test_F002_limits.py": {
       "sha256": "6f9e5dcfe140778065f688dd0ce0ddd7f82886b97aa2922f5c2b37e677aa6826",
       "feature": "F002"
+    },
+    "tests/features/test_F003_window.py": {
+      "sha256": "b41aee3760bc2c8a5cb2843174cee0f5bd4a57036279c7dbadf4b542080e5bea",
+      "feature": "F003"
     }
   },
   "template": "v2.1.0"
