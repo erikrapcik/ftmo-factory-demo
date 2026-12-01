@@ -45,3 +45,9 @@ Append-only session log. Every agent session appends exactly one block at the en
 - Verification: passed
 - Decisions and surprises: the readers only check for missing keys, TOML errors and non-numbers (raised as `InvalidInput`, printed as `error:` with exit 2); full validation of file formats and options belongs to F006 and F007. `--json` is accepted but unused.
 - Next session should know: `app/cli.py` catches `InvalidInput` and `ValueError` in `_run_check`; F005 adds JSON and `--version` there, F006 and F007 tighten validation in `infra/toml_files.py` and the option parsing.
+
+## 2026-12-01 16:11 | coding | F005 | session ffc1d86e-0e42-4690-8dd9-2d5ec516514c
+- Did: added `--json` output (`_format_json`, one line via `json.dumps`) and a top-level `--version` flag to `app/cli.py`; `main` handles `--version` itself and returns 0 without SystemExit. Feature tests in `tests/features/test_F005_json_version.py`.
+- Verification: passed
+- Decisions and surprises: none. Early in this session I overwrote `progress.md` by mistake and restored the earlier blocks from `git show HEAD:progress.md`; `git diff` should show only the appended block.
+- Next session should know: F006 and F007 still depend only on F004; error output stays plain text on stderr even with `--json`.
