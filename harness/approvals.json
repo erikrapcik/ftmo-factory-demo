@@ -1,4 +1,12 @@
 {
   "version": 1,
-  "changes": {}
+  "changes": {
+    "0001-orderguard-v1": {
+      "opened": "2026-12-01T11:43:20+00:00",
+      "gate1": null,
+      "gate2": null,
+      "implemented": null,
+      "final": null
+    }
+  }
 }
