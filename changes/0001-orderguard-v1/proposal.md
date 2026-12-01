@@ -2,9 +2,9 @@
 id: 0001-orderguard-v1
 title: orderguard v1
 class: major
-status: draft
+status: proposal-approved
 created: 2026-12-01
-gate1_approved_at: null
+gate1_approved_at: 2026-12-01T12:11:12+00:00
 gate2_approved_at: null
 implemented_at: null
 ideas: []
