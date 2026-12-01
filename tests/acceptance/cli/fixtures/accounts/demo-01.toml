@@ -1,0 +1,6 @@
+# Synthetic account demo-01 (owner's brief of change 0001, section 4). Not real data.
+id = "demo-01"
+currency = "USD"
+equity = 100000.00
+start_of_day_equity = 100000.00
+realized_loss_today = 1200.00

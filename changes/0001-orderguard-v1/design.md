@@ -1,6 +1,6 @@
 # 0001. orderguard v1: design
 
-Interfaces below follow the proposed answers to the open questions in `proposal.md` (Q1 to Q12). If the owner answers differently, the detail session adapts this design before writing specs.
+Interfaces below follow the owner's answers to the open questions in `proposal.md` (Q1 to Q12, all accepted as proposed) and the detail-mode decisions in Q13. The binding text is in `specs/rules.md` and `specs/cli.md` (sections "Interface details", "Account file format", "Rule configuration format").
 
 ## Architecture
 
@@ -16,10 +16,10 @@ First change of the product: it declares the architecture (INV-007, ADR 0004). D
         orderguard.domain                 pure: types, decimal money, the five rules, check(), ports
 ```
 
-- `domain` (pure, standard library only): data types, the rules, `check()`, and the ports (`Clock`, `AccountSource`, `RuleSource`) as `typing.Protocol` classes. No I/O, no clock, no TOML.
+- `domain` (pure, standard library only): data types, the rules, `check()`, and the ports (`Clock`, `AccountSource`, `RuleSource`) as `typing.Protocol` classes. No I/O, no clock, no TOML. One exception by decision of the detail session: `RuleConfig` holds the trading window's time zone as its IANA name, and `check()` resolves it with `zoneinfo.ZoneInfo` (standard library), which reads the system time zone database; the name is also needed for the message of REQ-RULES-004. `infra.toml_files` validates the name when it loads the configuration (REQ-CLI-009), so an unknown zone never reaches `check()` through the CLI.
 - `usecases`: `check_order()`, which obtains the rule configuration and the account through the ports, takes the request time from the argument or from the `Clock` port, and calls `domain.check()`. Imports only `domain`.
 - `infra` (adapters): `infra.toml_files` (reads and validates the account file and the rule file with `tomllib`, numbers parsed as `Decimal`), `infra.clock` (system clock in UTC; the only module allowed to read the time, per the default `clock_modules`). Imports only `domain`.
-- `app` (composition root): `app.cli` with `main(argv: list[str] | None = None) -> int`: parses arguments, builds the adapters, calls `usecases.check_order()`, prints text or JSON, returns the exit code. The only layer that imports `infra`.
+- `app` (composition root): `app.cli` with `main(argv: list[str] | None = None, *, clock: Clock | None = None) -> int`: parses arguments, builds the adapters, calls `usecases.check_order()`, prints text or JSON, returns the exit code. The only layer that imports `infra`.
 - `testing`: fakes for acceptance and unit tests, for example `FixedClock(at)`, in-memory account and rule sources, and builders for synthetic accounts and orders.
 
 Complete proposed content of `config/architecture.toml` (written in the detail session, after gate 1):
@@ -93,7 +93,7 @@ start_of_day_equity = 100000.00
 realized_loss_today = 1200.00       # non-negative
 ```
 
-Both files are read with `tomllib.load(..., parse_float=Decimal)`, so no value ever passes through binary floating point. Integers are converted to `Decimal`. Unknown keys are invalid input (they usually mean a typo that would otherwise be silently ignored); this is a proposal for the detail session to confirm.
+Both files are read with `tomllib.load(..., parse_float=Decimal)`, so no value ever passes through binary floating point. Integers are converted to `Decimal`. Unknown keys are invalid input (they usually mean a typo that would otherwise be silently ignored); the detail session wrote this into REQ-CLI-008 and REQ-CLI-009 (proposal, Q13).
 
 **Domain types** (frozen dataclasses, all money and sizes `Decimal`):
 
@@ -130,7 +130,7 @@ orderguard.usecases.check_order(order: Order, accounts: AccountSource, rules: Ru
                                 clock: Clock, at: datetime | None = None) -> Decision
 ```
 
-**CLI (test-facing interface of area `CLI`):** `orderguard.app.cli.main(argv: list[str] | None = None) -> int`.
+**CLI (test-facing interface of area `CLI`):** `orderguard.app.cli.main(argv: list[str] | None = None, *, clock: Clock | None = None) -> int`.
 
 ```
 orderguard check --account PATH --instrument SYMBOL --side {buy,sell} --lots DECIMAL
@@ -140,13 +140,17 @@ orderguard --version
 
 - Text output on stdout: `ACCEPT`, or `REJECT` followed by one line per reason: two spaces, code, two spaces, message.
 - JSON output on stdout: `{"decision": "ACCEPT" | "REJECT", "reasons": [{"code": ..., "message": ...}]}`, one line, reasons in rule order.
-- Invalid input: one line `orderguard: error: <what is wrong>` on stderr, nothing on stdout, exit 2. argparse's own errors (unknown option, missing required option) already exit 2; `main()` must make sure they print nothing on stdout.
+- Invalid input: an error message containing `error:` on stderr (for example `orderguard: error: <what is wrong>`; argparse's own errors print a usage line first), nothing on stdout, exit 2. argparse's own errors (unknown option, missing required option, no command) already exit 2; `main()` returns 2 instead of letting `SystemExit` escape and prints nothing on stdout.
 - Exit codes: 0 ACCEPT, 1 REJECT, 2 invalid input.
 - `--version`: prints `orderguard <version>` from `importlib.metadata.version("orderguard")`, exit 0.
 
 Acceptance tests call `main([...])` in process and capture stdout and stderr with pytest's `capsys`. They never start a subprocess and always pass `--at` (or a fixed clock through `orderguard.testing` for the default-time requirement).
 
-For the default request time (REQ-CLI-004 without `--at`), the acceptance test needs to replace the clock. Proposal: `main()` accepts an optional keyword `clock: Clock | None = None` used only for tests, and `orderguard.testing.FixedClock` implements it. The detail session states this in the test-facing interface.
+For the default request time (REQ-CLI-004 without `--at`), the acceptance test replaces the clock: `main()` accepts an optional keyword `clock: Clock | None = None` used only for tests, and `orderguard.testing.FixedClock` implements it (`specs/cli.md`, "Interface details").
+
+**Acceptance tests and static checks.** Each acceptance test file belongs to one feature and imports only names that exist once that feature and its dependencies are built, so `verify_feature.py` collects it cleanly. Because pyright and ruff run on the whole repository during every verification, each file starts with `# pyright: reportMissingImports=false, reportAttributeAccessIssue=false` (imports of later features do not fail earlier verifications) and `# isort: skip_file` (ruff would otherwise sort `orderguard.*` imports differently before and after the module exists, and coding agents cannot edit the frozen files).
+
+**Feature order.** F001 (domain, first two rules) > F002 (daily loss, risk) > F003 (trading window, order) > F004 (CLI path end to end) > F005, F006, F007 (JSON and version, invalid options, invalid files; independent of each other).
 
 ## Migration
 

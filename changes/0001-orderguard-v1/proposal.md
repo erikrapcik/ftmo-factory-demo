@@ -2,7 +2,7 @@
 id: 0001-orderguard-v1
 title: orderguard v1
 class: major
-status: proposal-approved
+status: ready-for-gate-2
 created: 2026-12-01
 gate1_approved_at: 2026-12-01T12:11:12+00:00
 gate2_approved_at: null
@@ -80,7 +80,7 @@ All examples use the synthetic account `demo-01`: currency USD, equity 100,000.0
 | 17 | BTCUSD, no stop loss, Saturday 12:00 UTC | REJECT `STOP_LOSS_REQUIRED`, `INSTRUMENT_NOT_ALLOWED`, `OUTSIDE_TRADING_WINDOW` (in this order) |
 | 18 | EURUSD 5 lots, stop loss 30 pips, realized loss 5,000.00 | REJECT `DAILY_LOSS_LIMIT_REACHED`, `RISK_PER_TRADE_EXCEEDED` (in this order) |
 
-Command line (the account path is illustrative, see open question Q2):
+Command line (the account path is illustrative; the test fixture is `tests/acceptance/cli/fixtures/accounts/demo-01.toml`, Q2):
 
 ```
 $ orderguard check --account demo-01.toml --instrument EURUSD --side buy \
@@ -106,26 +106,29 @@ $ orderguard --version                          -> the package version, exit cod
 
 ## Spec impact
 
-Provisional IDs; the detail session writes the exact text. Two new areas: `RULES` (the check itself, library level) and `CLI` (the command line).
+Two new areas: `RULES` (`specs/rules.md`, the check itself, library level) and `CLI` (`specs/cli.md`, the command line). The detail session split the provisional REQ-CLI-005 (invalid input) into three requirements (command line, account file, rule configuration) and added REQ-RULES-010 for the naive request time that `design.md` already described.
 
 | REQ | Impact | Summary |
 |---|---|---|
 | REQ-RULES-001 | ADDED | The check returns ACCEPT with no reasons when no rule is broken, otherwise REJECT with every broken rule as a reason (code and message) |
 | REQ-RULES-002 | ADDED | Stop loss required: missing or zero stop loss gives `STOP_LOSS_REQUIRED` |
-| REQ-RULES-003 | ADDED | Allowed instruments: an instrument not in the configuration gives `INSTRUMENT_NOT_ALLOWED` |
-| REQ-RULES-004 | ADDED | Trading window: a request from the configured close (inclusive) to the configured reopen (exclusive), in the configured time zone, gives `OUTSIDE_TRADING_WINDOW` |
+| REQ-RULES-003 | ADDED | Allowed instruments: an instrument not in the configuration (exact, case-sensitive) gives `INSTRUMENT_NOT_ALLOWED` |
+| REQ-RULES-004 | ADDED | Trading window: a request from the configured close (inclusive) to the configured reopen (exclusive), in the configured time zone, gives `OUTSIDE_TRADING_WINDOW`; the period may wrap over the end of the week |
 | REQ-RULES-005 | ADDED | Daily loss limit: realized loss today at or above the configured percentage of start-of-day equity gives `DAILY_LOSS_LIMIT_REACHED` |
 | REQ-RULES-006 | ADDED | Risk per order: lots x stop loss pips x pip value above the configured percentage of equity gives `RISK_PER_TRADE_EXCEEDED` with the risk and the limit in the message; not evaluated without a stop loss or for a not allowed instrument |
 | REQ-RULES-007 | ADDED | Several broken rules are reported in the fixed order of the brief |
-| REQ-RULES-008 | ADDED | Money is computed in decimal arithmetic; boundaries are exact; amounts in messages have two decimals |
-| REQ-RULES-009 | ADDED | All limits come from the rule configuration file; a changed limit changes the decision without a code change |
+| REQ-RULES-008 | ADDED | Comparisons use exact decimal values; only amounts in messages are rounded, to two decimals half up |
+| REQ-RULES-009 | ADDED | All limits come from the rule configuration passed to the check; a changed limit changes the decision without a code change |
+| REQ-RULES-010 | ADDED | A request time without time zone raises `ValueError` |
 | REQ-CLI-001 | ADDED | `check` prints `ACCEPT` and exits 0, or `REJECT` with one indented line per reason and exits 1 |
-| REQ-CLI-002 | ADDED | `--json` prints the decision as JSON with reasons in rule order |
-| REQ-CLI-003 | ADDED | The account is read from a TOML file in the documented format |
+| REQ-CLI-002 | ADDED | `--json` prints the decision as one line of JSON with reasons in rule order |
+| REQ-CLI-003 | ADDED | The account is read from a TOML file in the documented format, amounts as exact decimals |
 | REQ-CLI-004 | ADDED | `--at` sets the request time; without it the current time from the clock is used |
-| REQ-CLI-005 | ADDED | Invalid input (missing or malformed file, unknown option, invalid number, negative lots, malformed time, invalid configuration) prints an error on stderr, prints neither ACCEPT nor REJECT and exits 2 |
-| REQ-CLI-006 | ADDED | `--version` prints the package version and exits 0 |
-| REQ-CLI-007 | ADDED | The rule configuration file is found as decided in open question Q1 |
+| REQ-CLI-005 | ADDED | Invalid command line input (unknown or missing option, invalid side, lots or stop loss, malformed time) prints an error on stderr, nothing on stdout, and exits 2 |
+| REQ-CLI-006 | ADDED | `--version` prints `orderguard <version>` and exits 0 |
+| REQ-CLI-007 | ADDED | The rule configuration is read from `--config` or from `config/orderguard.toml` in the current working directory (Q1) |
+| REQ-CLI-008 | ADDED | An account file that is missing, not TOML or not in the account file format is invalid input (exit 2) |
+| REQ-CLI-009 | ADDED | A rule configuration file that is missing, not TOML or not in the rule configuration format is invalid input (exit 2) |
 
 ## Invariants and risks touched
 
@@ -141,10 +144,10 @@ Provisional IDs; the detail session writes the exact text. Two new areas: `RULES
 - **INV-012 (deterministic tests).** Acceptance tests call the CLI entry function in process with an explicit `--at` and temporary or fixture files; no network, no real clock.
 - **INV-009, INV-010, INV-013** stay inactive: `[llm] enabled = false`.
 - **INV-011** not touched: orderguard only answers; it sends nothing anywhere.
-- **Owner-only files.** `pyproject.toml` is owner-only. The console script `orderguard` needs `[project.scripts] orderguard = "orderguard.app.cli:main"`, and the version printed by `--version` comes from `[project] version` (currently `0.0.0`). The owner makes these edits (see Q6); acceptance tests call `orderguard.app.cli.main(argv)` in process, so they do not depend on the console script being installed.
+- **Owner-only files.** `pyproject.toml` is owner-only. The console script `orderguard` needs `[project.scripts] orderguard = "orderguard.app.cli:main"`, and the version printed by `--version` comes from `[project] version` (currently `0.0.0`). The owner made both edits with the answers to Q1 to Q12 (version `0.1.0`); acceptance tests call `orderguard.app.cli.main(argv)` in process, so they do not depend on the console script being installed.
 - **Risks.**
   - Binary floating point slipping into money (for example by reading TOML numbers as `float`): boundaries such as 1,000.00 equal to the limit would break. Mitigated by REQ-RULES-008, by reading TOML with `parse_float=Decimal`, and by boundary acceptance tests.
-  - Time zone handling: a configured zone other than UTC needs the system time zone database through `zoneinfo`. The defaults use UTC, which needs no database.
+  - Time zone handling: `zoneinfo` reads every zone, `UTC` included, from the system time zone database, so the trading window rule and every CLI test depend on it. macOS and the CI runner provide it; a system without it would fail these tests rather than pass them wrongly.
   - Messages are part of the observable behavior (text and JSON output); the detail session fixes their exact text in the specs, so changing them later is a change.
 
 ## Alternatives considered
@@ -157,16 +160,17 @@ Provisional IDs; the detail session writes the exact text. Two new areas: `RULES
 
 ## Size estimate
 
-About 6 features, 6 to 8 coding sessions:
+7 features (`feature_list.json`, F001 to F007), 7 to 9 coding sessions:
 
-1. Domain types, decimal money, stop loss and allowed instrument rules, the library check function with ordered reasons.
-2. Risk per order and daily loss limit rules.
-3. Trading window rule with time zone.
-4. Rule configuration and account loading (TOML adapters in `infra`, use case wiring through ports).
-5. CLI `check` with text output, exit codes 0 and 1, `--at` and the clock adapter.
-6. CLI `--json`, invalid input handling (exit 2), `--version`.
+1. F001: domain types, check function, stop loss and allowed instrument rules, testing builders.
+2. F002: daily loss limit and risk per order rules, exact decimals, limits from configuration.
+3. F003: trading window rule with time zone, fixed order of reasons.
+4. F004: CLI `check` with text output, TOML adapters for account and configuration, use case, clock adapter, `--at`, `--config`.
+5. F005: CLI `--json` and `--version`.
+6. F006: invalid command line input (exit 2).
+7. F007: validation of the account file and the rule configuration (exit 2).
 
-About 16 requirements in two areas. Notable unknowns: the open questions below, and whether the configured time zone must support zones other than UTC in the tests.
+19 requirements in two areas, 95 acceptance tests. F004 is the largest feature (four new modules); its estimate is well under the `max_diff_lines` cap of 600 because the domain ports already exist from F001.
 
 ## Open questions
 
@@ -206,3 +210,18 @@ Each question has a proposed answer. The owner can accept it, change it or rejec
   - Owner decision (2026-12-01): accepted as proposed.
 - **Q12. Configurable trading window.** Proposal: exactly one weekly closed period, given as a start weekday and time and an end weekday and time in the configured IANA time zone (default `UTC`). The period may wrap over the end of the week (as Friday to Sunday does). Holidays and several periods are out of scope.
   - Owner decision (2026-12-01): accepted as proposed.
+
+**Decided in detail mode, to check at gate 2**
+
+None of these blocks a feature; each is written into the specs and acceptance tests, so approving gate 2 approves them. Changing one now is cheap.
+
+- **Q13. Details the brief and Q1 to Q12 left open.**
+  1. Unknown keys in the account file or the rule configuration are invalid input (exit 2), as `design.md` proposed; they usually mean a typo.
+  2. Rule configuration values: percentages and pip values must be more than zero; an empty `[instruments]` table is valid (every order is then `INSTRUMENT_NOT_ALLOWED`); a weekly time is a lowercase English weekday, a space and `HH:MM`; `closed_from` equal to `closed_until` is invalid; an unknown time zone name is invalid (REQ-CLI-009).
+  3. Account file: `id` must be a non-empty string; amounts must be TOML numbers (a quoted `"100000.00"` is invalid) (REQ-CLI-008).
+  4. `--lots` and `--stop-loss-pips` must be finite numbers: `NaN` and `Infinity` are invalid like `abc` (REQ-CLI-005). Other spellings Python's `Decimal` accepts (`1e2`, `1_000`) and other ISO 8601 forms with an offset for `--at` (`+0100`, basic format) MAY be accepted; they are not tested. `orderguard` without a command is invalid input; `--help` MAY exist and is not specified.
+  5. Error messages are only required to contain `error:` on stderr; their exact wording is left to the implementation and is not tested.
+  6. `--version` prints `orderguard 0.1.0` (the program name, a space, the version), following `design.md`.
+  7. `main(argv, *, clock=None)` takes an optional clock so that the default request time can be tested with `orderguard.testing.FixedClock` (`design.md`, Interfaces).
+  8. One acceptance test uses the real time zone `Europe/Prague` to prove that a configured zone other than UTC works (REQ-RULES-004, scenario "configured time zone"). Like every zone read through `zoneinfo` (also `UTC`), it needs the system time zone database, present on macOS and on the CI runner. The domain resolves the zone name itself with `zoneinfo` (`design.md`, Architecture).
+  9. `orderguard.testing.default_rules()` and `demo_account()` build the defaults in memory; `config/orderguard.toml` holds the same values and is the file the CLI reads, checked by REQ-CLI-007 "shipped configuration holds the defaults".

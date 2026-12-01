@@ -1,0 +1,25 @@
+# Rule configuration of orderguard (change 0001-orderguard-v1, specs/cli.md, "Rule
+# configuration format"). Synthetic defaults from the owner's brief, section 3. Owner-approved
+# behavior configuration: frozen for coding agents after gate 2.
+#
+# `orderguard check` reads this file from the current working directory when --config is
+# not given (REQ-CLI-007).
+
+[limits]
+# Maximum risk of one order, in percent of the account's current equity.
+max_risk_per_order_percent = 1
+# Daily loss limit, in percent of the account's start-of-day equity.
+daily_loss_limit_percent = 5
+
+[instruments]
+# Allowed instruments: pip value in USD per lot.
+EURUSD = 10.00
+GBPUSD = 10.00
+USDJPY = 6.50
+
+[trading_window]
+# One weekly closed period: from closed_from (inclusive) to closed_until (exclusive),
+# in the time zone below (IANA name).
+closed_from = "friday 21:00"
+closed_until = "sunday 23:00"
+timezone = "UTC"
