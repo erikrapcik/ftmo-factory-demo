@@ -1,0 +1,51 @@
+#!/bin/sh
+# Interpreter launcher for the /h: commands (harness 2.2.0).
+#
+# Usage: harness/bin/py harness/<script>.py [args...]
+#
+# The harness scripts need only the Python standard library (3.12 or newer), so a /h: command
+# must work before ./init.sh has created .venv. The interpreter, in this order:
+#   1. .venv/bin/python of this project;
+#   2. the first of python3.13, python3.12, python3 on PATH that is Python 3.12 or newer;
+#   3. a Python 3.12 or newer that uv knows (`uv python find --system`).
+# The script then reports what the project still needs (flow.py status: `Next: ./init.sh`).
+# Without any of them it prints that itself and exits 0, so a /h: command still shows a
+# `Next:` line instead of failing; only `flow.py answer` (a decision) exits 2.
+# POSIX sh only (works with macOS /bin/sh and Linux dash).
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+
+if [ -x "$ROOT/.venv/bin/python" ]; then
+    exec "$ROOT/.venv/bin/python" "$@"
+fi
+
+new_enough() {
+    "$1" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' >/dev/null 2>&1
+}
+
+for candidate in python3.13 python3.12 python3; do
+    if command -v "$candidate" >/dev/null 2>&1 && new_enough "$candidate"; then
+        exec "$candidate" "$@"
+    fi
+done
+
+if command -v uv >/dev/null 2>&1; then
+    found="$(uv python find --system '>=3.12' 2>/dev/null)"
+    if [ -n "$found" ] && new_enough "$found"; then
+        exec "$found" "$@"
+    fi
+fi
+
+echo "This project is not set up yet: .venv is missing and no Python 3.12 or newer was found."
+if [ -e "$ROOT/.git" ]; then
+    echo "Why: ./init.sh installs Python through uv (brew install uv) and creates .venv."
+    echo "Next: ./init.sh"
+else
+    echo "Why: no git repository either (copied without --trust); ./init.sh --bootstrap creates"
+    echo "it, makes the first commit, sets up .venv and adopts the template, in one step."
+    echo "Next: ./init.sh --bootstrap"
+fi
+case " $* " in
+    *" answer "*) exit 2 ;;
+esac
+exit 0

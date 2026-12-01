@@ -1,9 +1,9 @@
 ---
 description: Start or continue the planner for the current change (new Terminal window)
-allowed-tools: Bash(.venv/bin/python harness/flow.py *)
+allowed-tools: Bash(harness/bin/py harness/flow.py *)
 ---
 
-!`.venv/bin/python harness/flow.py plan`
+!`harness/bin/py harness/flow.py plan`
 
 Show the output above to the developer exactly as it is, in a code block.
 

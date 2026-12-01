@@ -2,6 +2,7 @@
 
 Usage:
   adopt.py [--yes] [--no-commit] [--json]
+  adopt.py --bootstrap        first adoption of a fresh copy only (./init.sh --bootstrap)
 
 The harness comes from a Copier template. A copy or an update changes protected files, so the
 integrity lock no longer matches. This script is the owner's single step after either:
@@ -19,6 +20,11 @@ integrity lock no longer matches. This script is the owner's single step after e
   7. re-locks (`integrity.py lock`) and records the version in the lock (`template`);
   8. commits everything with the trailers `Harness-Lock: owner` and
      `Harness-Template: <version>`.
+
+`--bootstrap` is the step `./init.sh --bootstrap` (and the Copier task after `copier copy
+--trust`) runs: it implies `--yes`, does nothing when this template version is already adopted,
+and refuses when the project was adopted before. After `copier update` the owner reviews the
+diff and runs adopt.py without it; an update is never adopted automatically.
 
 `harness/audit.py` reads the `Harness-Template` trailer and the lock's `template` field to
 name the harness version a change was built with. Nothing here runs code from the template.
@@ -222,6 +228,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--yes", action="store_true", help="do not ask for confirmation")
     parser.add_argument("--no-commit", action="store_true", help="lock only, do not commit")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument(
+        "--bootstrap",
+        action="store_true",
+        help="first adoption of a fresh copy only; never adopts an update",
+    )
     args = parser.parse_args(argv)
 
     common.require_owner("adopt.py")
@@ -229,6 +240,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     cfg = common.load_config(root)
     result = plan(root, cfg)
     previous = adopted_version(cfg)
+    if args.bootstrap:
+        if previous and previous == result.version and not result.differences:
+            print(f"adopt: template {previous} is already adopted; nothing to do")
+            return common.EXIT_OK
+        if not result.first_adoption:
+            raise common.UsageError(
+                f"--bootstrap adopts only a fresh copy; this project adopted template "
+                f"{previous or '?'} before. After an update, review the diff, then run "
+                "HARNESS_ROLE=owner .venv/bin/python harness/adopt.py"
+            )
+        args.yes = True
 
     if not args.json:
         print(f"template {result.version or '?'} from {result.source or '?'}")

@@ -1,9 +1,9 @@
 ---
 description: After the PR is merged - record the final status merged (commit on the change branch)
-allowed-tools: Bash(.venv/bin/python harness/flow.py *)
+allowed-tools: Bash(harness/bin/py harness/flow.py *)
 ---
 
-!`.venv/bin/python harness/flow.py merged`
+!`harness/bin/py harness/flow.py merged`
 
 Show the output above to the developer exactly as it is, in a code block.
 

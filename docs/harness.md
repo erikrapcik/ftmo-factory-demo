@@ -1,6 +1,6 @@
 # Harness operating manual
 
-How the development harness works, for the owner and for agents. Version: see `harness/VERSION`. The harness comes from a Copier template (`.copier-answers.yml` names the source and version; section 13 explains updates). The history of the harness is in `docs/harness-changelog.md`.
+How the development harness works, for the owner and for agents. Version: see `harness/VERSION`. The harness comes from a Copier template (`.copier-answers.yml` names the source and version; section 13 explains setup and updates). The history of the harness is in `docs/harness-changelog.md`.
 
 ## 1. Three layers
 
@@ -222,32 +222,51 @@ enabled = false                        # true activates INV-009, INV-010 and INV
 - Acceptance tests can be wrong. The question channel is the escape hatch, not editing the test.
 - LLM behavior is probabilistic; evals reduce risk, they do not prove correctness.
 - `copier update` deletes a file that the previous template version rendered and the new one does not, even inside `_skip_if_exists` and even when the project changed it. The template therefore lists every product path it stopped rendering in `_exclude` (the skeleton up to 1.4.0). A template change that stops rendering another project file has to do the same.
+- `copier copy --trust` and `copier update --trust` let the template run code on the owner's machine: the setup task on copy (`./init.sh --bootstrap`, which also runs `uv`), and anything a later template version adds to `_tasks` or `_migrations`. `--skip-tasks` on update turns tasks off; migrations it does not, and the template has none. Trusting a template version is trusting its authors, like installing a package.
+- The `/h:` commands fall back to another Python 3.12 or newer when `.venv` is missing. A machine with neither (and without uv) gets only the launcher's own message `Next: ./init.sh`; macOS's `/usr/bin/python3` (3.9) is too old and is skipped.
 - Reported cost on a subscription is an estimate.
 - How `claude -p` reports a usage limit is not documented; the detector matches the documented interactive wording and older forms in every channel. An unrecognized limit counts as an ordinary failed session (its text is kept as `error_text` in the session record for diagnosis). The reset clock time has no time zone in the message and is read as local time (a fixed offset, so across a daylight saving change the wait can be one hour off, costing one extra limited session).
 - The dirty-tree exception compares HEAD and the set of uncommitted paths with the interrupted session's record. An edit the owner makes after the stop to a file that is already in that set is not detected and is continued by the next session.
 - The live view relies on the `stream-json` event format (`assistant` messages with `tool_use` blocks). If it changes, the live line degrades; the verify decision does not depend on it.
 - The harness assumes one owner and one loop at a time.
 
-## 13. Template updates
+## 13. Template setup and updates
 
 The harness (everything outside the project state below) comes from a Copier template. `.copier-answers.yml` records the template source (`_src_path`) and version (`_commit`); never edit it by hand.
 
 Project state is created once by `copier copy` and never overwritten by `copier update`: `harness/approvals.json`, `harness/protected.lock`, `harness/questions.md`, `progress.md`, `feature_list.json`, `specs/` (except `README.md` and `_conventions.md`), `changes/NNNN-*`, `config/architecture.toml`, `src/orderguard/`, `tests/acceptance/`, `tests/features/`, `evals/scenarios/`, `evals/fixtures/`, `evals/baseline.json`, `README.md`, `LICENSE`, `uv.lock`, logs and state.
 
+### A new project: one command
+
+```
+copier copy --trust --vcs-ref vX.Y.Z <template> <folder>
+```
+
+The template has one Copier task, which runs on `copier copy` only: `./init.sh --bootstrap`. It runs `git init -b main` when there is no repository, makes the first commit (`Initial import from agent-harness-template`) when there is none, runs the normal `./init.sh` steps (Python through uv, `uv lock`, `.venv`, runtime folders, git hooks), then the owner's first adoption (`HARNESS_ROLE=owner harness/adopt.py --bootstrap`, the commit `harness: initial adoption of template vX.Y.Z`) and the doctor. `doctor.py` and `check_all.py` are green right after the copy; the next step is `/h:status` in Claude Code.
+
+- Copier refuses to copy a template with tasks without `--trust`. `copier copy --skip-tasks --vcs-ref vX.Y.Z <template> <folder>` copies without running anything; its message names the one command that does the same: `cd <folder> && ./init.sh --bootstrap`.
+- `--bootstrap` is safe to repeat: every part checks whether it is done. When it stops (no uv, no network, no git identity for the first commit), the copy keeps the project and prints the command to repeat.
+- `adopt.py --bootstrap` adopts only a fresh copy: it does nothing when the version is already adopted and refuses when the project was adopted before, so it never adopts an update.
+- Until the setup is done, the `/h:` commands still work: they run the harness scripts through `harness/bin/py` (`.venv/bin/python`, else another Python 3.12 or newer on `PATH` or known to uv; the scripts need only the standard library), and `/h:status` ends with `Next: ./init.sh --bootstrap` (no repository or no commit) or `Next: ./init.sh` (no `.venv`) and explains why.
+
+### Updating the harness
+
 The owner updates the harness in a plain terminal, on a clean tree:
 
 ```
 git switch -c harness/update-vX.Y.Z
-copier update --defaults --vcs-ref vX.Y.Z
+copier update --trust --skip-tasks --defaults --vcs-ref vX.Y.Z
+git diff
 ./init.sh
 HARNESS_ROLE=owner .venv/bin/python harness/adopt.py
 .venv/bin/python harness/check_all.py
 ```
 
+- An update runs no task and commits nothing: the setup task's condition is `copier copy` only, and `--skip-tasks` turns tasks off for the update as well. `--trust` is still needed, because Copier refuses to update a project whose template has tasks without it, even with `--skip-tasks`. The owner reviews the diff and runs `adopt.py` without `--bootstrap`.
 - `copier update` merges the template's changes into the files the template owns (3-way merge). A harness file changed locally can conflict; Copier leaves conflict markers, and the owner resolves them before adopting.
 - `./init.sh` runs `uv lock`, which keeps the project's pins and adds what the template added to `pyproject.toml`.
 - `harness/adopt.py` (owner only) refuses while conflict markers or `*.rej` files remain or when project state differs from the lock, shows every protected file that changed, re-locks, records the version in the lock (`template`) and commits with the trailers `Harness-Lock: owner` and `Harness-Template: vX.Y.Z`. Until then `doctor.py` warns that the template is not adopted and `check_all.py` fails the integrity step.
-- After the first copy, `adopt.py` makes the initial adoption commit the same way.
+- After the first copy, `./init.sh --bootstrap` makes the initial adoption commit the same way (`adopt.py --bootstrap`).
 
 ### Updating from 1.4.x or earlier to 2.0 (major)
 

@@ -1,9 +1,9 @@
 ---
 description: Start the coding loop again (new Terminal window), after a stop or an answered question
-allowed-tools: Bash(.venv/bin/python harness/flow.py *)
+allowed-tools: Bash(harness/bin/py harness/flow.py *)
 ---
 
-!`.venv/bin/python harness/flow.py build`
+!`harness/bin/py harness/flow.py build`
 
 Show the output above to the developer exactly as it is, in a code block.
 

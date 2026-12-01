@@ -8,6 +8,17 @@ Start Claude Code as the owner in the project folder:
 HARNESS_ROLE=owner claude
 ```
 
+## Before the first change: setup
+
+A project made with `copier copy --trust` is already set up: Copier ran `./init.sh --bootstrap` (git repository on `main`, first commit, `.venv`, git hooks, the owner's adoption of the template). A project copied with `--skip-tasks` (without `--trust`) is not, and a fresh clone has no `.venv`. `/h:status` then says so instead of failing; the `/h:` commands run on another Python 3.12 or newer until `.venv` exists:
+
+| `/h:status` shows | Why | Run in a terminal |
+|---|---|---|
+| `Next: ./init.sh --bootstrap` | no git repository or no first commit yet | `./init.sh --bootstrap` (once; safe to repeat) |
+| `Next: ./init.sh` | `.venv` is missing (a fresh clone, or a deleted `.venv`) | `./init.sh` |
+
+Then `/h:status` again: `Next: /h:new ...` means the project is ready.
+
 Agents (the planner and the coding loop) never run inside this session. Your approval starts them in a new Terminal window, and they work there while you read. Every command that records a decision or starts an agent asks you to confirm it first.
 
 ## The steps

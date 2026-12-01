@@ -16,6 +16,10 @@ Usage (read only unless noted; the /h: commands in .claude/commands/h/ run these
                               push and `gh pr create` commands
   flow.py merged              the exact mark-merged command
 
+Before a project is set up, every view says so instead: outside a git repository or without a
+first commit `Next: ./init.sh --bootstrap`, without .venv `Next: ./init.sh` (the scripts need
+only the standard library; harness/bin/py runs them on another Python 3.12+ meanwhile).
+
 `Next:` is derived from the branch, harness/approvals.json, proposal.md, feature_list.json,
 the questions, the planner session log and the live state, never from judgment
 (docs/developer-guide.md lists every state). Commands with an effect are printed, not run:
@@ -151,6 +155,40 @@ def gate_due(state: State) -> int | None:
     if change.status == "ready-for-gate-2":
         return 2
     return None
+
+
+def setup_step(root: Path | None) -> Step | None:
+    """The setup step a project still needs before the change flow applies, or None."""
+    if root is None:
+        return Step(
+            "./init.sh --bootstrap",
+            "this folder is not a git repository yet (copied without --trust, so Copier ran no "
+            "setup); --bootstrap runs git init, the first commit, ./init.sh and the owner's "
+            "adoption in one step",
+        )
+    if common.head_commit(root) is None:
+        return Step(
+            "./init.sh --bootstrap",
+            "the repository has no commit yet; --bootstrap makes the first commit, runs "
+            "./init.sh and the owner's adoption in one step",
+        )
+    python = Path(str(common.load_config(root).get("python")))
+    if not (python if python.is_absolute() else root / python).exists():
+        return Step(
+            "./init.sh",
+            f"{python} is missing: ./init.sh installs Python through uv, creates .venv and "
+            f"the git hooks (this view ran on {sys.executable})",
+        )
+    return None
+
+
+def render_setup(root: Path | None, step: Step) -> list[str]:
+    return [
+        f"Project: {root or Path.cwd()}",
+        "Setup: not finished; the change flow starts after it",
+        f"Why: {step.why}",
+        f"Next: {step.command}",
+    ]
 
 
 def next_step(state: State) -> Step:
@@ -500,7 +538,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_answer.add_argument("qid")
     p_answer.add_argument("text", nargs="+")
     args = parser.parse_args(argv)
-    root = common.find_root()
+    try:
+        root: Path | None = common.find_root()
+    except common.UsageError:
+        root = None  # not inside a git repository
+    setup = setup_step(root)
+    if setup is not None:
+        lines = render_setup(root, setup)
+        if args.command == "answer":
+            raise common.UsageError("\n".join(lines))
+        print("\n".join(lines))  # every view explains the setup step and exits 0
+        return common.EXIT_OK
+    assert root is not None
     try:
         return run(root, args)
     except common.UsageError as exc:

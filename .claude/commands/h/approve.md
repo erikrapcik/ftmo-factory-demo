@@ -1,9 +1,9 @@
 ---
 description: Approve the current gate of the current change, then start the next step
-allowed-tools: Bash(.venv/bin/python harness/flow.py *)
+allowed-tools: Bash(harness/bin/py harness/flow.py *)
 ---
 
-!`.venv/bin/python harness/flow.py approve`
+!`harness/bin/py harness/flow.py approve`
 
 Show the output above to the developer exactly as it is, in a code block.
 

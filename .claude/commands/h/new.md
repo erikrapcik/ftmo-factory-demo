@@ -1,7 +1,7 @@
 ---
 description: Open a new change from a request or a brief file; after confirmation the planner starts
 argument-hint: <slug> <request in plain words, or a path to a brief file>
-allowed-tools: Bash(.venv/bin/python harness/flow.py *), Bash(sed -n *)
+allowed-tools: Bash(harness/bin/py harness/flow.py *), Bash(sed -n *)
 ---
 
 The developer opens a change: $ARGUMENTS
@@ -14,7 +14,7 @@ Classes (`changes/README.md`, section 1):
 
 Current state:
 
-!`.venv/bin/python harness/flow.py status`
+!`harness/bin/py harness/flow.py status`
 
 1. If the state above is not on `main` without an open change, show it and stop: the developer finishes or switches first (its `Next:` line says how).
 2. If the slug is not lowercase words with hyphens, propose one and wait for the developer.

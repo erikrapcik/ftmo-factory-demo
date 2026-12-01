@@ -31,7 +31,7 @@ WRAPPERS = {"command", "builtin", "nohup", "time", "nice", "exec", "noglob", "st
 NETWORK = {"curl", "wget", "nc", "ncat", "telnet", "ftp", "scp", "sftp", "ssh"}
 PRIVILEGE = {"sudo", "su", "doas"}
 INPLACE = {"sed", "gsed", "perl"}
-PYTHONS = re.compile(r"^(?:.*/)?python(?:3(?:\.\d+)?)?$")
+PYTHONS = re.compile(r"^(?:.*/)?(?:py|python(?:3(?:\.\d+)?)?)$")  # py: harness/bin/py
 OWNER_ONLY_SCRIPTS = ("run_agent_loop.py", "plan.py", "launch.py")
 OWNER_SCRIPTS = (
     ("integrity.py", {"lock"}),
