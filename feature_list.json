@@ -8,7 +8,12 @@
       "kind": "feature",
       "priority": 10,
       "depends_on": [],
-      "reqs": ["REQ-RULES-001", "REQ-RULES-002", "REQ-RULES-003", "REQ-RULES-010"],
+      "reqs": [
+        "REQ-RULES-001",
+        "REQ-RULES-002",
+        "REQ-RULES-003",
+        "REQ-RULES-010"
+      ],
       "description": "Create the pure layer `orderguard.domain` (standard library only, INV-007) with the types and the library function of specs/rules.md, section 'Interface details': `Side`, `Order`, `Account`, `ReasonCode`, `Reason`, `Decision`, `RuleConfig` (with the limits, the instruments as a mapping of name to pip value, and the trading window: closed_from, closed_until as weekday plus time, and the time zone name) and `check(account, order, at, rules)`. All amounts, lots and pips are `decimal.Decimal`. `check` raises `ValueError` for a naive `at` (REQ-RULES-010), then applies the rules in the fixed order of REQ-RULES-007; this feature implements the first two: `STOP_LOSS_REQUIRED` (REQ-RULES-002) and `INSTRUMENT_NOT_ALLOWED` (REQ-RULES-003), with the exact messages of the spec. Structure `check` so that F002 and F003 add the other three rules in their place in the order. Also add the decimal display helper (two decimals, half up) in `domain/money.py`, and the domain ports module (`Clock` protocol with `now() -> datetime`; account and rule source protocols as in changes/0001-orderguard-v1/design.md) even if only the types are used yet. In `orderguard.testing` add `demo_account(**overrides)` and `default_rules(**overrides)` exactly as specified (default_rules builds the brief's defaults in memory, identical in value to config/orderguard.toml, and accepts closed_from/closed_until strings such as 'friday 21:00'). Suggested modules: changes/0001-orderguard-v1/design.md, table under 'Architecture'.",
       "verification": [
         "uv run pytest tests/acceptance/rules/test_rules_basic.py passes",
@@ -28,11 +33,11 @@
         "tests/acceptance/rules/test_rules_basic.py::test_naive_request_time"
       ],
       "evals": [],
-      "status": "todo",
+      "status": "done",
       "blocked_by": null,
-      "passes": false,
-      "verified_at": null,
-      "verified_commit": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:08:31+00:00",
+      "verified_commit": "480fdf6ea74a95130395151669fb09dde1918dcf",
       "added": "2026-12-01"
     },
     {
@@ -41,8 +46,15 @@
       "change": "0001-orderguard-v1",
       "kind": "feature",
       "priority": 20,
-      "depends_on": ["F001"],
-      "reqs": ["REQ-RULES-005", "REQ-RULES-006", "REQ-RULES-008", "REQ-RULES-009"],
+      "depends_on": [
+        "F001"
+      ],
+      "reqs": [
+        "REQ-RULES-005",
+        "REQ-RULES-006",
+        "REQ-RULES-008",
+        "REQ-RULES-009"
+      ],
       "description": "Add the rules `DAILY_LOSS_LIMIT_REACHED` (REQ-RULES-005: realized loss today >= start-of-day equity x daily_loss_limit_percent / 100) and `RISK_PER_TRADE_EXCEEDED` (REQ-RULES-006: lots x stop loss pips x pip value > equity x max_risk_per_order_percent / 100) to `orderguard.domain.check`, in their place in the order of REQ-RULES-007 (daily loss before risk, both after the trading window slot that F003 fills). The risk rule is skipped when the order has no or a zero stop loss or its instrument is not configured. Comparisons use exact Decimal values without rounding; only the amounts in messages are rounded to two decimals half up (REQ-RULES-008), with the exact message texts of specs/rules.md. Every limit comes from the RuleConfig argument (REQ-RULES-009); nothing is hard-coded.",
       "verification": [
         "uv run pytest tests/acceptance/rules/test_rules_limits.py passes",
@@ -83,8 +95,13 @@
       "change": "0001-orderguard-v1",
       "kind": "feature",
       "priority": 30,
-      "depends_on": ["F002"],
-      "reqs": ["REQ-RULES-004", "REQ-RULES-007"],
+      "depends_on": [
+        "F002"
+      ],
+      "reqs": [
+        "REQ-RULES-004",
+        "REQ-RULES-007"
+      ],
       "description": "Add the rule `OUTSIDE_TRADING_WINDOW` (REQ-RULES-004) to `orderguard.domain.check`, third in the order of REQ-RULES-007. `RuleConfig` holds the time zone as its IANA name; `check` resolves it with `zoneinfo.ZoneInfo` (standard library, allowed in the pure domain; see changes/0001-orderguard-v1/design.md, Architecture). Convert the request time to that zone, place it on the weekly cycle (Monday 00:00 to Sunday 24:00) and reject it when it lies in [closed_from, closed_until); the period may wrap over the end of the week (closed_from later in the week than closed_until). The message is `trading window is closed from <Weekday> <HH:MM> to <Weekday> <HH:MM> <time zone>` with capitalized English weekdays. Confirm that all five rules now report in the fixed order (REQ-RULES-007). The Europe/Prague scenario needs the system time zone database, which macOS and the CI runner provide.",
       "verification": [
         "uv run pytest tests/acceptance/rules passes",
@@ -119,8 +136,15 @@
       "change": "0001-orderguard-v1",
       "kind": "feature",
       "priority": 40,
-      "depends_on": ["F003"],
-      "reqs": ["REQ-CLI-001", "REQ-CLI-003", "REQ-CLI-004", "REQ-CLI-007"],
+      "depends_on": [
+        "F003"
+      ],
+      "reqs": [
+        "REQ-CLI-001",
+        "REQ-CLI-003",
+        "REQ-CLI-004",
+        "REQ-CLI-007"
+      ],
       "description": "Build the path from the command line to the decision (specs/cli.md). Layers per config/architecture.toml: `orderguard.infra.toml_files` reads the account file and the rule configuration file with `tomllib.load(..., parse_float=Decimal)` (integers converted to Decimal, never float) into `Account` and `RuleConfig`; `orderguard.infra.clock.SystemClock` is the only code that reads the current time (INV-008), returning an aware UTC datetime; `orderguard.usecases.check_order(order, accounts, rules, clock, at=None)` loads account and rules through the domain ports, uses `at` or `clock.now()`, and calls `domain.check`; `orderguard.app.cli.main(argv=None, *, clock=None) -> int` parses `check --account --instrument --side --lots [--stop-loss-pips] [--at] [--config] [--json]` with argparse, reads the configuration from `--config` or `config/orderguard.toml` relative to the current working directory (REQ-CLI-007), prints `ACCEPT` or `REJECT` plus one line per reason (two spaces, code, two spaces, message) and returns 0 or 1 (REQ-CLI-001). `--at` is parsed as ISO 8601 with offset (REQ-CLI-004). `main` returns the exit code and never raises SystemExit (catch argparse's exit and return its code). Add `FixedClock(at)` with `now()` to `orderguard.testing`. This feature covers valid input; full validation with exit code 2 comes in F006 and F007, JSON and --version in F005 (accepting `--json` here and leaving it unused is fine).",
       "verification": [
         "uv run pytest tests/acceptance/cli/test_cli_check.py passes",
@@ -159,8 +183,13 @@
       "change": "0001-orderguard-v1",
       "kind": "feature",
       "priority": 50,
-      "depends_on": ["F004"],
-      "reqs": ["REQ-CLI-002", "REQ-CLI-006"],
+      "depends_on": [
+        "F004"
+      ],
+      "reqs": [
+        "REQ-CLI-002",
+        "REQ-CLI-006"
+      ],
       "description": "In `orderguard.app.cli`: with `--json`, print the decision as one line `{\"decision\": \"ACCEPT\"|\"REJECT\", \"reasons\": [{\"code\": ..., \"message\": ...}]}` (json.dumps with the default separators, keys in this order, reasons in rule order) and return the same exit code as the text output (REQ-CLI-002). `orderguard --version` prints `orderguard <version>` with the version from `importlib.metadata.version(\"orderguard\")` and returns 0 without raising SystemExit (REQ-CLI-006).",
       "verification": [
         "uv run pytest tests/acceptance/cli/test_cli_json_version.py passes",
@@ -186,8 +215,12 @@
       "change": "0001-orderguard-v1",
       "kind": "feature",
       "priority": 60,
-      "depends_on": ["F004"],
-      "reqs": ["REQ-CLI-005"],
+      "depends_on": [
+        "F004"
+      ],
+      "reqs": [
+        "REQ-CLI-005"
+      ],
       "description": "In `orderguard.app.cli`, treat every invalid command line input listed in REQ-CLI-005 as invalid input: no command, unknown option, missing required option, side other than exactly buy or sell, lots not a finite decimal or not more than zero, stop loss not a finite decimal or negative (zero stays valid and gives STOP_LOSS_REQUIRED), --at not ISO 8601 or without UTC offset. For each: an error message containing `error:` on stderr (for example `orderguard: error: --lots must be more than zero`), nothing on stdout (also with --json), return 2, never raise SystemExit. argparse's own errors already write `... error: ...` to stderr; make sure main returns 2 for them.",
       "verification": [
         "uv run pytest tests/acceptance/cli/test_cli_invalid_options.py passes",
@@ -221,8 +254,13 @@
       "change": "0001-orderguard-v1",
       "kind": "feature",
       "priority": 70,
-      "depends_on": ["F004"],
-      "reqs": ["REQ-CLI-008", "REQ-CLI-009"],
+      "depends_on": [
+        "F004"
+      ],
+      "reqs": [
+        "REQ-CLI-008",
+        "REQ-CLI-009"
+      ],
       "description": "In `orderguard.infra.toml_files`, validate both files against the formats in specs/cli.md ('Account file format', 'Rule configuration format') and raise the domain's invalid input error with a short explanation; `orderguard.app.cli` turns it into an error message containing `error:` on stderr, nothing on stdout, exit code 2. Account file (REQ-CLI-008): missing file, invalid TOML, missing or unknown key, non-empty string id, currency exactly USD, amounts must be TOML integers or floats (not strings or booleans), equity >= 0, start_of_day_equity > 0, realized_loss_today >= 0. Rule configuration (REQ-CLI-009): missing file (also at the default location), invalid TOML, exactly the tables limits, instruments and trading_window, missing or unknown key in limits and trading_window, percentages > 0, pip values > 0 (an empty instruments table is valid), weekly times `<lowercase weekday> HH:MM`, closed_from different from closed_until, time zone known to zoneinfo.",
       "verification": [
         "uv run pytest tests/acceptance/cli/test_cli_invalid_files.py passes",

@@ -171,6 +171,11 @@
     "tests/harness/test_verify_gates.py": "f96c4fcc42e20adf1793489470138690b888f48262bc9985eff023f83a496cea",
     "uv.lock": "60ee618d255cbfec895fccb27171f9b1f8517f895834a566278fd70e23f17c07"
   },
-  "frozen": {},
+  "frozen": {
+    "tests/features/test_F001_domain.py": {
+      "sha256": "39fca69dc91aae54c1042a9c5175c2309d937a2ff93b228932f5bf96347f2115",
+      "feature": "F001"
+    }
+  },
   "template": "v2.1.0"
 }
