@@ -202,11 +202,11 @@
         "tests/acceptance/cli/test_cli_json_version.py::test_version"
       ],
       "evals": [],
-      "status": "todo",
+      "status": "done",
       "blocked_by": null,
-      "passes": false,
-      "verified_at": null,
-      "verified_commit": null,
+      "passes": true,
+      "verified_at": "2026-12-01T15:12:28+00:00",
+      "verified_commit": "fef6ca83f0bd897ce5d680adf765d4e015072f94",
       "added": "2026-12-01"
     },
     {

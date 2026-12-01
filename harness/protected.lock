@@ -187,6 +187,10 @@
     "tests/features/test_F004_use_case.py": {
       "sha256": "8859b9a61cad155ddbddf5839a385d1928017c3819a5772d6a4969d7b003b5a9",
       "feature": "F004"
+    },
+    "tests/features/test_F005_json_version.py": {
+      "sha256": "88dd3b5765376d1dfa5b781cf1c44d4138930e15a339a49b9312d844c2250b60",
+      "feature": "F005"
     }
   },
   "template": "v2.1.0"
