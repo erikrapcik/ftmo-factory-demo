@@ -18,6 +18,7 @@ def check(account: Account, order: Order, at: datetime, rules_config: RuleConfig
     found = (
         rules.stop_loss_required(order),
         rules.instrument_allowed(order, rules_config),
+        rules.trading_window(at, rules_config),
         rules.daily_loss_limit(account, rules_config),
         rules.risk_per_trade(account, order, rules_config),
     )

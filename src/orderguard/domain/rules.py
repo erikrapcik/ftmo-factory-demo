@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import datetime, time
+from zoneinfo import ZoneInfo
+
 from orderguard.domain.model import Account, Order, Reason, ReasonCode
 from orderguard.domain.money import display_amount
 from orderguard.domain.rules_config import RuleConfig
@@ -20,6 +23,30 @@ def instrument_allowed(order: Order, rules: RuleConfig) -> Reason | None:
             f"instrument {order.instrument} is not allowed",
         )
     return None
+
+
+_WEEKDAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def _minutes_in_week(weekday: int, at: time) -> int:
+    return (weekday * 24 + at.hour) * 60 + at.minute
+
+
+def trading_window(at: datetime, rules: RuleConfig) -> Reason | None:
+    window = rules.trading_window
+    local = at.astimezone(ZoneInfo(window.timezone))
+    now = _minutes_in_week(local.weekday(), local.time())
+    start = _minutes_in_week(window.closed_from.weekday, window.closed_from.at)
+    end = _minutes_in_week(window.closed_until.weekday, window.closed_until.at)
+    closed = start <= now < end if start <= end else now >= start or now < end
+    if not closed:
+        return None
+    first, last = window.closed_from, window.closed_until
+    return Reason(
+        ReasonCode.OUTSIDE_TRADING_WINDOW,
+        f"trading window is closed from {_WEEKDAY_NAMES[first.weekday]} "
+        f"{first.at:%H:%M} to {_WEEKDAY_NAMES[last.weekday]} {last.at:%H:%M} {window.timezone}",
+    )
 
 
 def daily_loss_limit(account: Account, rules: RuleConfig) -> Reason | None:
