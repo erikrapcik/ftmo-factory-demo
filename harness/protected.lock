@@ -191,6 +191,10 @@
     "tests/features/test_F005_json_version.py": {
       "sha256": "88dd3b5765376d1dfa5b781cf1c44d4138930e15a339a49b9312d844c2250b60",
       "feature": "F005"
+    },
+    "tests/features/test_F006_invalid_input.py": {
+      "sha256": "daf2b0fd0cefd39e3bdf856237f8560632f9deea360398da1db5db6b6a817ee7",
+      "feature": "F006"
     }
   },
   "template": "v2.1.0"
