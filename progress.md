@@ -27,3 +27,9 @@ Append-only session log. Every agent session appends exactly one block at the en
 - Verification: passed
 - Decisions and surprises: `RuleConfig.trading_window` is a `TradingWindow(closed_from, closed_until, timezone)` of `WeeklyTime(weekday 0-6, time)`; the weekly-time string parser lives in `orderguard.testing` only, so F005 (TOML reader) needs its own parser in infra. The `check()` parameter for the config is named `rules_config` (positional in all callers). The money helper is `display_amount`.
 - Next session should know: F002 and F003 add their rules by appending to the `found` tuple in `domain/check.py` in REQ-RULES-007 order (window third, daily loss fourth, risk fifth, which needs rules 1 and 2 to have passed).
+
+## 2026-12-01 16:08 | coding | F002 | session c763bb26-d3b3-43b2-9187-9f82e4e00bbd
+- Did: added `daily_loss_limit` and `risk_per_trade` to `domain/rules.py` and appended them to the `found` tuple in `domain/check.py`. Daily limit = start_of_day_equity x percent / 100, risk limit = equity x percent / 100, both compared unrounded; `display_amount` is used only in messages. Feature tests in `tests/features/test_F002_limits.py`.
+- Verification: passed
+- Decisions and surprises: the risk rule returns None itself when the stop loss is missing or zero or the instrument is not configured, so it does not depend on the earlier rules' results.
+- Next session should know: F003 must insert the trading window rule into `found` between `instrument_allowed` and `daily_loss_limit` to keep the REQ-RULES-007 order.
