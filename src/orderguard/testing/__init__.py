@@ -6,7 +6,7 @@ Nothing else in src/orderguard imports this package (INV-007).
 
 from __future__ import annotations
 
-from datetime import time
+from datetime import datetime, time
 from decimal import Decimal
 from typing import Any
 
@@ -19,6 +19,16 @@ def _weekly(text: str) -> WeeklyTime:
     name, clock = text.split(" ")
     hour, minute = clock.split(":")
     return WeeklyTime(_WEEKDAYS.index(name), time(int(hour), int(minute)))
+
+
+class FixedClock:
+    """A clock whose current time is always `at` (a timezone-aware datetime)."""
+
+    def __init__(self, at: datetime) -> None:
+        self._at = at
+
+    def now(self) -> datetime:
+        return self._at
 
 
 def demo_account(**overrides: Any) -> Account:
