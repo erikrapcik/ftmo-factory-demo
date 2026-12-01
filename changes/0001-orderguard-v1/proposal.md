@@ -2,7 +2,7 @@
 id: 0001-orderguard-v1
 title: orderguard v1
 class: major
-status: implemented
+status: merged
 created: 2026-12-01
 gate1_approved_at: 2026-12-01T12:11:12+00:00
 gate2_approved_at: 2026-12-01T15:07:33+00:00
