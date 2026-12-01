@@ -36,4 +36,6 @@ Reviewer subagent on the detail-mode artifacts (specs, `config/`, acceptance tes
 
 ### Owner decisions
 
-- 
+- 2026-12-01: all planner actions accepted.
+- 2026-12-01: F004 stays one feature, per the planner's size estimate.
+- 2026-12-01: ADR 0009 accepted (status set, index row added, line 38 corrected: UTC also needs the time zone database).

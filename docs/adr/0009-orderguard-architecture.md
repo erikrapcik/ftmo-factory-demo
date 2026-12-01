@@ -1,6 +1,6 @@
 # 0009. orderguard architecture: pure rule domain, use cases, CLI composition root, infra adapters
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-01
 - Change: 0001-orderguard-v1
 
@@ -35,7 +35,7 @@ The library function is `orderguard.domain.check(account, order, at, rules)`; it
 - Every limit lives in a TOML file, so a new limit value never needs a code change; a new kind of rule still does.
 - The CLI cannot read files or the clock directly; it wires adapters into the use case. This is a few more lines than a script would need.
 - Change 0002 edits the daily loss rule in `domain` and the account type; the layering keeps that change away from the CLI except for new input fields.
-- A configured time zone other than UTC depends on the system time zone database (`zoneinfo`); the defaults use UTC.
+- The trading window rule depends on the system time zone database (`zoneinfo`) for every configured time zone, including the default UTC.
 - Adding a server or another entry point later means a new module in `app` (or a new composition root layer, through a change), reusing `usecases`.
 
 ## Alternatives considered
